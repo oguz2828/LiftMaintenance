@@ -1,0 +1,3004 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LiftMaintenance Mobil</title>
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="LiftMaintenance">
+    <link rel="manifest" id="pwaManifestLink">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        input, select, textarea { font-size: 16px !important; }
+        .etiket-KIRMIZI { background-color: #fee2e2; color: #b91c1c; border: 1px solid #f87171; }
+        .etiket-SARI { background-color: #fef3c7; color: #b45309; border: 1px solid #fbbf24; }
+        .etiket-MAVİ { background-color: #dbeafe; color: #1d4ed8; border: 1px solid #60a5fa; }
+        .etiket-YEŞİL { background-color: #dcfce7; color: #15803d; border: 1px solid #4ade80; }
+        .etiket-BOS { background-color: #f3f4f6; color: #4b5563; border: 1px solid #d1d5db; }
+        .numbered-pin {
+            background-color: #2563eb;
+            color: #ffffff;
+            border: 2.5px solid #ffffff;
+            border-radius: 9999px;
+            font-weight: 800;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.4);
+        }
+        .numbered-pin.pin-snc { background-color: #dc2626; }
+        .numbered-pin.pin-mmo { background-color: #1e3a8a; }
+        .numbered-pin.pin-tse { background-color: #0284c7; }
+        .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 12px); }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-[100dvh] flex flex-col overflow-hidden">
+
+    <!-- Giriş Ekranı -->
+    <div id="authScreen" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-5">
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-2xl mx-auto shadow-md">
+                    <i class="fa-solid fa-elevator"></i>
+                </div>
+                <h2 class="text-xl font-extrabold text-slate-900">LiftMaintenance</h2>
+                <p id="authStatusText" class="text-xs text-slate-500">Firebase kullanıcı kaydı doğrulanıyor...</p>
+            </div>
+
+            <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Kullanıcı Adı</label>
+                    <input type="text" id="loginUsername" required autocomplete="username"
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Şifre</label>
+                    <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••"
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div id="loginErrorMsg" class="hidden text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-xl p-2.5"></div>
+                <button type="submit" id="loginSubmitBtn" class="w-full py-3 bg-blue-600 active:bg-blue-700 text-white font-bold rounded-xl shadow-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> Giriş Yap
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Üst Header -->
+    <header class="bg-slate-900 text-white px-3 sm:px-4 py-2.5 flex items-center justify-between shadow-md shrink-0 z-20 gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <button id="mobileBackBtn" onclick="backToMobileList()" class="hidden md:hidden w-9 h-9 rounded-lg bg-slate-800 active:bg-slate-700 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-arrow-left text-base"></i>
+            </button>
+            <div class="bg-blue-600 p-2 rounded-lg shrink-0" id="headerLogo">
+                <i class="fa-solid fa-elevator text-base"></i>
+            </div>
+            <div class="truncate">
+                <div class="flex items-center gap-1.5">
+                    <h1 id="headerTitle" class="font-bold text-sm sm:text-base leading-tight truncate">LiftMaintenance</h1>
+                    <span id="roleBadge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded uppercase shrink-0"></span>
+                </div>
+                <p id="headerSubtitle" class="text-[11px] text-slate-400 truncate">Asansör Bakım & Muayene</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+            <span id="connectionStatus" class="text-[11px] px-2 py-1 rounded-full bg-slate-800 text-amber-400 flex items-center gap-1">
+                <i class="fa-solid fa-circle-notch fa-spin"></i> <span class="hidden lg:inline">Bağlanıyor</span>
+            </span>
+            <button onclick="fetchBuildings()" class="w-8 h-8 sm:w-9 sm:h-9 bg-slate-800 active:bg-slate-700 text-white rounded-lg flex items-center justify-center" title="Yenile">
+                <i class="fa-solid fa-rotate-right text-xs sm:text-sm"></i>
+            </button>
+            <button onclick="logoutUser()" class="w-8 h-8 sm:w-9 sm:h-9 bg-slate-800 active:bg-red-700 text-slate-300 hover:text-white rounded-lg flex items-center justify-center" title="Çıkış Yap">
+                <i class="fa-solid fa-right-from-bracket text-xs sm:text-sm"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Ana İçerik Alanı -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- EKRAN 1: Bina Listesi -->
+        <aside id="viewBuildingsList" class="w-full md:w-96 bg-white md:border-r border-slate-200 flex flex-col h-full">
+            <div class="p-3 border-b border-slate-200 space-y-2.5 bg-slate-50 shrink-0">
+                <div class="relative">
+                    <i class="fa-solid fa-search absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+                    <input type="text" id="searchInput" oninput="filterBuildings()" placeholder="Bina adı, tanımlama, yönetici ara..."
+                           class="w-full pl-10 pr-9 py-2.5 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button onclick="document.getElementById('searchInput').value=''; filterBuildings();" class="absolute right-3 top-3 text-slate-400">
+                        <i class="fa-solid fa-circle-xmark"></i>
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <select id="regionFilter" onchange="filterBuildings()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-sm focus:outline-none">
+                        <option value="">Tüm Bölgeler</option>
+                    </select>
+                    <select id="tagFilter" onchange="filterBuildings()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-sm focus:outline-none">
+                        <option value="">Tüm Etiketler</option>
+                        <option value="KIRMIZI">Kırmızı Etiket</option>
+                        <option value="SARI">Sarı Etiket</option>
+                        <option value="MAVİ">Mavi Etiket</option>
+                        <option value="YEŞİL">Yeşil Etiket</option>
+                    </select>
+                </div>
+                <div class="flex justify-between items-center text-xs text-slate-500 px-1">
+                    <span id="totalCount">0 bina listeleniyor</span>
+                </div>
+            </div>
+            <div id="buildingList" class="flex-1 overflow-y-auto divide-y divide-slate-100 pb-4"></div>
+        </aside>
+
+        <!-- EKRAN 2: Seçili Bina Detayları -->
+        <main id="viewBuildingDetail" class="hidden md:block flex-1 overflow-y-auto bg-slate-100 pb-20 md:pb-6">
+            <div id="emptyState" class="hidden md:flex h-full flex-col items-center justify-center text-slate-400 p-6 text-center">
+                <i class="fa-regular fa-building text-5xl mb-3 text-slate-300"></i>
+                <p class="text-base font-medium text-slate-500">Bir bina seçin veya alttan Günlük Harita ekranına geçin</p>
+            </div>
+
+            <div id="detailContent" class="hidden max-w-4xl mx-auto p-3 sm:p-6 space-y-4">
+                <!-- Üst Özet Bina Kartı (Büyük ve Okunaklı) -->
+                <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-4 sm:p-5 space-y-3.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 space-y-2">
+                            <h2 id="viewTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">BİNA ADI</h2>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span id="viewKimlikBadge" class="px-2.5 py-1 rounded-lg text-sm font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Tanımlama: -</span>
+                                <span id="viewRegionBadge" class="px-2.5 py-1 rounded-lg text-sm font-bold bg-slate-100 text-slate-800 border border-slate-300">BÖLGE</span>
+                                <span id="viewLastTagBadge" class="px-2.5 py-1 rounded-lg text-sm font-extrabold">ETİKET</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Adres + Yanında Küçük Konum Butonu -->
+                    <div class="flex items-start justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                        <p id="viewSubtitle" class="text-sm sm:text-base text-slate-700 font-medium leading-relaxed flex-1">Adres bilgisi...</p>
+                        <a id="mapLinkBtn" href="#" target="_blank" class="hidden w-9 h-9 rounded-lg bg-red-50 active:bg-red-100 text-red-600 border border-red-200 flex items-center justify-center shrink-0" title="Konuma Git">
+                            <i class="fa-solid fa-location-dot text-base"></i>
+                        </a>
+                    </div>
+
+                    <!-- Yönetici Adı, Telefon (Yanında Küçük Arama Butonu) ve Açıklama -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5 text-sm sm:text-base">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="text-slate-800">
+                                <i class="fa-solid fa-user-tie text-slate-400 mr-1.5"></i>
+                                <b class="text-slate-500 font-semibold">Yönetici:</b>
+                                <span id="viewManagerName" class="font-bold text-slate-900">-</span>
+                            </div>
+                            <div class="flex items-center gap-2 text-slate-800">
+                                <span>
+                                    <i class="fa-solid fa-phone text-slate-400 mr-1"></i>
+                                    <span id="viewManagerPhone" class="font-mono font-bold text-slate-900">-</span>
+                                </span>
+                                <a id="callManagerBtn" href="#" class="hidden w-8 h-8 rounded-lg bg-emerald-100 active:bg-emerald-200 text-emerald-700 border border-emerald-300 flex items-center justify-center shrink-0" title="Yöneticiyi Ara">
+                                    <i class="fa-solid fa-phone text-xs"></i>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="text-slate-800 pt-2 border-t border-slate-200/80">
+                            <i class="fa-solid fa-note-sticky text-slate-400 mr-1.5"></i>
+                            <b class="text-slate-500 font-semibold">Açıklama:</b>
+                            <span id="viewDescriptionText" class="text-slate-800 whitespace-pre-line font-medium">-</span>
+                        </div>
+                    </div>
+
+                    <div id="inspectionActionBar" class="pt-0.5">
+                        <button id="btnOpenInspectionModal" onclick="openInspectionModal()" class="w-full sm:w-auto bg-blue-600 active:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-xs flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-clipboard-check"></i> Muayene Gir
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bilgiler ve Muayeneler Sekmeleri -->
+                <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+                    <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50">
+                        <button type="button" onclick="switchTab('info')" id="tab-info" class="py-3.5 text-sm font-bold border-b-2 border-blue-600 text-blue-600 bg-white flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-pen-to-square"></i> Bilgiler
+                        </button>
+                        <button type="button" onclick="switchTab('inspections')" id="tab-inspections" class="py-3.5 text-sm font-semibold text-slate-600 flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-list-check"></i> Muayeneler <span id="inspectionCountBadge" class="bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full text-xs">0</span>
+                        </button>
+                    </div>
+
+                    <!-- Bilgiler Formu -->
+                    <div id="content-info" class="p-4">
+                        <form id="buildingForm" onsubmit="saveBuildingInfo(event)" class="space-y-4">
+                            <fieldset id="buildingFormFieldset" class="space-y-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Bina Adı</label>
+                                        <input type="text" id="edit_isim" readonly class="w-full px-3 py-2.5 bg-slate-100 border border-slate-300 rounded-xl text-slate-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Tanımlama</label>
+                                        <input type="text" id="edit_kimlikno" class="w-full px-3 py-2.5 border border-indigo-300 bg-indigo-50/30 rounded-xl font-mono">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Bölge (Listeden Seç veya Yaz)</label>
+                                        <div class="space-y-1.5">
+                                            <select id="edit_bölge_select" onchange="handleRegionSelectChange()" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl">
+                                                <option value="">-- Bölge Seçin --</option>
+                                                <option value="__CUSTOM__">+ Bölge Yoksa Aşağıya Yaz</option>
+                                            </select>
+                                            <input type="text" id="edit_bölge" oninput="syncRegionSelectFromInput()" placeholder="Bölge yoksa buraya yazın..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Kimlik No</label>
+                                        <input type="text" id="edit_kimliknumarası" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl font-mono">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Yönetici Adı</label>
+                                        <input type="text" id="edit_yönetici" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Telefon</label>
+                                        <input type="tel" id="edit_telefon" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Konum (Enlem, Boylam)</label>
+                                        <div class="flex gap-2">
+                                            <input type="text" id="edit_konum" placeholder="40.9102 , 38.3348" class="flex-1 px-3 py-2.5 border border-slate-300 rounded-xl">
+                                            <button type="button" id="btnFillGps" onclick="fillCurrentGpsLocation()" class="px-3.5 py-2.5 bg-sky-100 active:bg-sky-200 text-sky-700 rounded-xl font-semibold text-xs shrink-0 flex items-center gap-1.5" title="Telefon GPS Konumunu Al">
+                                                <i class="fa-solid fa-crosshairs"></i> GPS
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Bakım Ücreti / Borç</label>
+                                        <div class="grid grid-cols-2 gap-2">
+                                            <input type="text" id="edit_ücret" placeholder="Ücret" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl">
+                                            <input type="text" id="edit_borç" placeholder="Borç" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Vergi / TC No</label>
+                                        <input type="text" id="edit_vergi_no" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">E-Posta</label>
+                                        <input type="email" id="edit_email" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Açık Adres</label>
+                                    <textarea id="edit_adres" rows="2" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Açıklama / Şifre / Teknik Not</label>
+                                    <textarea id="edit_açıklama" rows="2" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl"></textarea>
+                                </div>
+
+                                <button type="submit" id="saveBuildingBtn" class="w-full bg-blue-600 active:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-sm flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-floppy-disk"></i> Değişiklikleri Kaydet
+                                </button>
+                            </fieldset>
+                        </form>
+
+                        <div id="deleteBuildingSection" class="hidden mt-5 pt-4 border-t border-red-200">
+                            <button type="button" id="btnDeleteBuilding" onclick="deleteSelectedBuilding()" class="w-full py-2.5 px-4 bg-red-50 active:bg-red-100 text-red-700 border border-red-300 font-bold rounded-xl text-sm flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-trash-can"></i> Bina Kaydını Sil
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Muayene Geçmişi -->
+                    <div id="content-inspections" class="p-4 hidden space-y-3">
+                        <div id="inspectionListContainer" class="space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- EKRAN 3: Günlük Muayene Haritası / Listesi (Sadeleştirilmiş Tam Ekran) -->
+        <section id="viewDailyMap" class="hidden flex-1 flex-col h-full w-full bg-white">
+            <!-- En Üst Tarih, Gün ve Liste/Harita Mod Satırı -->
+            <div class="px-3 py-2 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i class="fa-regular fa-calendar-days text-sky-400 text-sm shrink-0"></i>
+                    <span id="dailyTopDateLabel" class="text-sm font-extrabold tracking-tight truncate">-</span>
+                    <span id="dailyTopDayName" class="text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30 px-2 py-0.5 rounded-md shrink-0">-</span>
+                </div>
+
+                <!-- Liste / Harita Geçiş Anahtarı (Üst satırda sağda) -->
+                <div class="flex items-center bg-slate-800 p-0.5 rounded-xl shrink-0 border border-slate-700">
+                    <button type="button" id="btnModeDailyList" onclick="setDailyViewMode('list')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs flex items-center gap-1">
+                        <i class="fa-solid fa-list"></i> Liste
+                    </button>
+                    <button type="button" id="btnModeDailyMap" onclick="setDailyViewMode('map')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 flex items-center gap-1">
+                        <i class="fa-solid fa-map"></i> Harita
+                    </button>
+                </div>
+            </div>
+            <input type="date" id="dailyMapDateInput" onchange="handleDailyDateChange()" class="hidden">
+
+            <!-- Haritadan Konum Çekme Aktif Durum Çubuğu -->
+            <div id="mapPickBanner" class="hidden px-3 py-2 bg-amber-100 border-b border-amber-300 text-amber-950 text-xs flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <b id="mapPickTargetName" class="font-extrabold">Bina</b> için haritaya dokunun veya pini sürükleyin:
+                    <span id="mapPickCoordsPreview" class="font-mono font-bold ml-1">Henüz seçilmedi</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="btnSavePickedLocation" onclick="confirmPickedMapLocation()" disabled class="px-2.5 py-1 bg-emerald-600 disabled:bg-slate-400 text-white rounded-lg font-bold text-[11px]">
+                        Konumu Kaydet
+                    </button>
+                    <button type="button" onclick="cancelMapLocationPick()" class="px-2.5 py-1 bg-white text-slate-700 border border-amber-300 rounded-lg font-bold text-[11px]">
+                        İptal
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tam Ekran Google Uydu Haritası -->
+            <div id="dailyMapContainer" class="hidden flex-1 w-full relative">
+                <div id="dailySharedMap" class="w-full h-full z-0"></div>
+            </div>
+
+            <!-- Tam Ekran Günlük Liste -->
+            <div id="dailyMapSidebarList" class="flex-1 overflow-y-auto p-3 bg-slate-50 space-y-2 pb-20"></div>
+        </section>
+
+        <!-- EKRAN 4: İşlemler (Sadece Admin Görür) -->
+        <section id="viewActions" class="hidden flex-1 overflow-y-auto p-4 space-y-4 bg-slate-100 pb-20">
+            <div class="max-w-xl mx-auto space-y-4">
+                <div id="adminActionsCard" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-right-left"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900">Muayeneleri Tanımlama ile Aktar</h3>
+                            <p class="text-xs text-slate-500">Haftalık muayene programındaki kayıtları tanımlama/kimlikno eşleşmesiyle binalara işler.</p>
+                        </div>
+                    </div>
+                    <button onclick="openTransferModal()" class="w-full py-3 bg-indigo-600 active:bg-indigo-700 text-white font-semibold rounded-xl text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-magnifying-glass-chart"></i> Kayıtları Tara ve Önizle
+                    </button>
+                </div>
+
+                <div id="adminNewBuildingCard" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-building-circle-check"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900">Yeni Bina Ekle</h3>
+                            <p class="text-xs text-slate-500">Sisteme yeni asansör/bina kaydı oluşturun.</p>
+                        </div>
+                    </div>
+                    <button onclick="openNewBuildingModal()" class="w-full py-3 bg-emerald-600 active:bg-emerald-700 text-white font-semibold rounded-xl text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Yeni Bina Formunu Aç
+                    </button>
+                </div>
+
+                <div id="adminUsersCard" class="bg-white rounded-2xl p-4 border border-purple-200 shadow-xs space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-users-gear"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900">Kullanıcı ve Admin Yönetimi</h3>
+                            <p class="text-xs text-slate-500">Kullanıcıları, düzenleme yetkilerini ve WhatsApp anlaşma numarasını yönetin.</p>
+                        </div>
+                    </div>
+                    <button onclick="openUsersModal()" class="w-full py-3 bg-purple-600 active:bg-purple-700 text-white font-semibold rounded-xl text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-user-shield"></i> Kullanıcıları Yönet
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Alt Mobil Navigasyon Çubuğu -->
+    <nav id="bottomNavBar" class="bg-white border-t border-slate-200 grid grid-cols-2 shrink-0 z-30 safe-bottom shadow-[0_-2px_10px_rgba(0,0,0,0.04)]">
+        <button onclick="switchMobileScreen('buildings')" id="nav-buildings" class="py-2.5 flex flex-col items-center justify-center gap-1 text-blue-600 font-semibold">
+            <i class="fa-solid fa-building text-lg"></i>
+            <span class="text-[11px]">Binalar</span>
+        </button>
+        <button onclick="switchMobileScreen('map')" id="nav-map" class="py-2.5 flex flex-col items-center justify-center gap-1 text-slate-500">
+            <i class="fa-solid fa-map-location-dot text-lg"></i>
+            <span class="text-[11px]">Günlük Harita</span>
+        </button>
+        <button onclick="switchMobileScreen('actions')" id="nav-actions" class="hidden py-2.5 flex flex-col items-center justify-center gap-1 text-slate-500">
+            <i class="fa-solid fa-sliders text-lg"></i>
+            <span class="text-[11px]">İşlemler</span>
+        </button>
+    </nav>
+
+    <!-- Tam Ekran Modal: Benzer Bina Seç ve Tanımlamayı Kopyala -->
+    <div id="matchBuildingModal" class="fixed inset-0 bg-white hidden flex-col z-50 w-full h-[100dvh]">
+        <div class="px-4 py-3.5 bg-slate-900 text-white flex justify-between items-center shrink-0">
+            <h3 class="font-bold text-base"><i class="fa-solid fa-wand-magic-sparkles mr-2 text-amber-400"></i>Kayıtlı Binalardan Benzer Seç</h3>
+            <button onclick="closeMatchBuildingModal()" class="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center text-slate-200">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+        </div>
+        <div class="p-3 bg-slate-50 border-b border-slate-200 space-y-2 shrink-0">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="font-bold text-slate-700">Kaynak Bina: <span id="matchSourceName" class="text-blue-700 font-extrabold">-</span></div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <div class="font-mono font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-1 rounded-lg">Tanımlama: <span id="matchSourceKimlik">-</span></div>
+                    <button type="button" id="btnCreateFromMatchKimlik" onclick="createBuildingFromMatchModal()" class="px-2.5 py-1 rounded-lg bg-emerald-600 active:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 shadow-2xs">
+                        <i class="fa-solid fa-plus"></i> Yeni Kayıt Oluştur
+                    </button>
+                </div>
+            </div>
+            <div class="text-xs text-slate-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
+                <i class="fa-solid fa-location-dot text-red-500 mr-1"></i>
+                <span class="font-semibold text-slate-500">Kaynak Adres:</span>
+                <span id="matchSourceAddress" class="font-medium text-slate-800">-</span>
+            </div>
+            <div class="text-[11px] text-slate-500 flex flex-wrap items-center gap-1">
+                <span>Filtre Anahtarları:</span>
+                <span id="matchFilterTokens" class="font-mono font-bold text-indigo-700">-</span>
+            </div>
+            <input type="text" id="matchManualFilterInput" oninput="renderMatchBuildingCandidates()" placeholder="Filtre kelimesini düzenle veya ara..."
+                   class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm">
+        </div>
+        <div id="matchCandidatesList" class="flex-1 overflow-y-auto p-3 space-y-2.5 bg-slate-100 safe-bottom"></div>
+    </div>
+
+    <!-- Modal: Admin Kullanıcı Yönetimi -->
+    <div id="usersModal" class="fixed inset-0 bg-slate-900/65 hidden items-end sm:items-center justify-center z-50">
+        <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden flex flex-col max-h-[92dvh]">
+            <div class="px-5 py-4 bg-slate-900 text-white flex justify-between items-center shrink-0">
+                <h3 class="font-bold text-base"><i class="fa-solid fa-users-gear mr-2 text-purple-400"></i>Kullanıcı Yönetimi (Firebase)</h3>
+                <button onclick="closeUsersModal()" class="w-8 h-8 flex items-center justify-center text-slate-300"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+
+            <div class="p-4 overflow-y-auto space-y-4 flex-1 safe-bottom">
+                <form id="userForm" onsubmit="saveUserRecord(event)" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 id="userFormTitle" class="text-xs font-extrabold uppercase text-slate-700">Yeni Kullanıcı Ekle</h4>
+                        <button type="button" onclick="resetUserForm()" class="text-xs text-blue-600 font-semibold">Formu Temizle</button>
+                    </div>
+                    <input type="hidden" id="user_edit_key" value="">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Ad Soyad *</label>
+                            <input type="text" id="user_adSoyad" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Kullanıcı Adı *</label>
+                            <input type="text" id="user_kullaniciAdi" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Şifre *</label>
+                            <input type="text" id="user_sifre" required placeholder="Şifre girin" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Rol *</label>
+                            <select id="user_rol" onchange="syncBuildingEditCheckboxByRole()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-semibold">
+                                <option value="kullanici">kullanici</option>
+                                <option value="admin">admin</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">WhatsApp Anlaşma Numarası (Admin Hedef No)</label>
+                            <input type="tel" id="user_whatsappNo" placeholder="Örn: 905321234567" class="w-full px-3 py-2 bg-white border border-emerald-300 rounded-xl font-mono">
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div class="flex flex-wrap items-center gap-4">
+                            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                                <input type="checkbox" id="user_aktif" checked class="w-4 h-4 rounded accent-blue-600">
+                                <span>Aktif</span>
+                            </label>
+                            <label class="inline-flex items-center gap-2 text-xs font-semibold text-blue-800 cursor-pointer">
+                                <input type="checkbox" id="user_binaDuzenlemeYetkisi" class="w-4 h-4 rounded accent-blue-600">
+                                <span>Bina Düzenleme Yetkisi</span>
+                            </label>
+                        </div>
+                        <button type="submit" id="saveUserBtn" class="px-4 py-2 bg-purple-600 active:bg-purple-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5">
+                            <i class="fa-solid fa-floppy-disk"></i> Kaydet
+                        </button>
+                    </div>
+                </form>
+
+                <div class="space-y-2">
+                    <div class="text-xs font-bold text-slate-500 uppercase px-1">Kayıtlı Kullanıcılar</div>
+                    <div id="usersListContainer" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom-Sheet Modal: Muayene Aktarımı -->
+    <div id="transferModal" class="fixed inset-0 bg-slate-900/65 hidden items-end sm:items-center justify-center z-50">
+        <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden flex flex-col max-h-[90dvh]">
+            <div class="px-5 py-4 bg-slate-900 text-white flex justify-between items-center">
+                <h3 class="font-bold text-base">Tanımlama / KimlikNo Eşleşmeli Aktarım</h3>
+                <button onclick="closeTransferModal()" class="w-8 h-8 flex items-center justify-center text-slate-300"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-3 flex-1">
+                <div class="grid grid-cols-4 gap-2 text-center">
+                    <div class="bg-slate-100 p-2 rounded-xl">
+                        <div class="text-base font-bold text-slate-800" id="statSourceTotal">-</div>
+                        <div class="text-[10px] text-slate-500">Toplam</div>
+                    </div>
+                    <div class="bg-emerald-50 p-2 rounded-xl border border-emerald-200">
+                        <div class="text-base font-bold text-emerald-700" id="statMatchedNew">-</div>
+                        <div class="text-[10px] text-emerald-600">Yeni</div>
+                    </div>
+                    <div class="bg-amber-50 p-2 rounded-xl border border-amber-200">
+                        <div class="text-base font-bold text-amber-700" id="statDuplicate">-</div>
+                        <div class="text-[10px] text-amber-600">Mevcut</div>
+                    </div>
+                    <div class="bg-red-50 p-2 rounded-xl border border-red-200">
+                        <div class="text-base font-bold text-red-700" id="statUnmatched">-</div>
+                        <div class="text-[10px] text-red-600">Eşleşmedi</div>
+                    </div>
+                </div>
+                <div id="transferPreviewList" class="border border-slate-200 rounded-xl divide-y divide-slate-100 text-xs"></div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-200 space-y-2 safe-bottom">
+                <div id="transferProgressText" class="text-xs text-center text-slate-500"></div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="closeTransferModal()" class="py-2.5 text-sm font-medium text-slate-600 bg-slate-200 rounded-xl">Kapat</button>
+                    <button type="button" id="btnConfirmTransfer" onclick="executeTransfer()" disabled class="py-2.5 text-sm font-semibold bg-indigo-600 disabled:bg-slate-300 text-white rounded-xl">Aktarımı Başlat</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom-Sheet Modal: Yeni Muayene Ekle / Düzenle -->
+    <div id="inspectionModal" class="fixed inset-0 bg-slate-900/65 hidden items-end sm:items-center justify-center z-50">
+        <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-xl max-w-xl w-full overflow-hidden max-h-[92dvh] flex flex-col">
+            <div class="px-5 py-4 bg-slate-900 text-white flex justify-between items-center shrink-0">
+                <h3 class="font-bold text-base" id="inspModalTitle">Yeni Muayene Kaydı</h3>
+                <button onclick="closeInspectionModal()" class="w-8 h-8 flex items-center justify-center text-slate-300"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form id="inspectionForm" onsubmit="saveInspection(event)" class="p-4 overflow-y-auto space-y-3.5 safe-bottom">
+                <input type="hidden" id="insp_edit_index" value="-1">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Tarih *</label>
+                        <input type="date" id="insp_date" required class="w-full px-3 py-2.5 border border-slate-300 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Etiket</label>
+                        <select id="insp_etiket" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl font-medium">
+                            <option value="KIRMIZI">KIRMIZI (Güvensiz)</option>
+                            <option value="SARI">SARI (Kusurlu)</option>
+                            <option value="MAVİ">MAVİ (Hafif Kusurlu)</option>
+                            <option value="YEŞİL">YEŞİL (Uygun)</option>
+                            <option value="">Belirtilmedi</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Muayene Türü *</label>
+                        <select id="insp_tur" required class="w-full px-3 py-2.5 border border-slate-300 rounded-xl">
+                            <option value="PERİYODİK">PERİYODİK</option>
+                            <option value="TAKİP">TAKİP</option>
+                            <option value="TESCİL">TESCİL</option>
+                            <option value="TESCİL TAKİP">TESCİL TAKİP</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
+                    <div class="text-[11px] font-extrabold uppercase text-slate-600">Revizyon & Anlaşma Rengi</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Revizyon Fiyatı (₺)</label>
+                            <input type="text" id="insp_ucret" value="0" placeholder="Örn: 15000" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Anlaşma Rengi</label>
+                            <input type="hidden" id="insp_hedef_etiket" value="">
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" id="btnColorYesil" onclick="selectAgreementColor('YEŞİL')" class="py-2 px-2.5 rounded-lg border-2 border-emerald-400 bg-emerald-50 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                                    <span class="w-3.5 h-3.5 rounded-xs bg-emerald-500 inline-block"></span> YEŞİL
+                                </button>
+                                <button type="button" id="btnColorMavi" onclick="selectAgreementColor('MAVİ')" class="py-2 px-2.5 rounded-lg border-2 border-sky-400 bg-sky-50 text-sky-800 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                                    <span class="w-3.5 h-3.5 rounded-xs bg-sky-500 inline-block"></span> MAVİ
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
+                    <div class="space-y-1.5">
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                            <input type="checkbox" id="insp_arama_var" class="w-4 h-4 rounded accent-blue-600">
+                            <span>ARAMA</span>
+                        </label>
+                        <input type="text" id="insp_arama_not" placeholder="Arama Not" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
+                    </div>
+
+                    <div class="space-y-1.5 pt-1 border-t border-slate-200">
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-emerald-800 cursor-pointer">
+                            <input type="checkbox" id="insp_anlasma_var" onchange="handleAgreementCheckboxChange()" class="w-4 h-4 rounded accent-emerald-600">
+                            <span>ANLAŞMA</span>
+                        </label>
+                        <input type="text" id="insp_anlasma_not" placeholder="Anlaşma Not" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Notlar / Eksiklikler</label>
+                    <textarea id="insp_notlar" rows="4" placeholder="Eksiklik maddelerini yazın..." class="w-full px-3 py-2.5 border border-slate-300 rounded-xl"></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button type="button" onclick="closeInspectionModal()" class="py-3 text-sm font-medium text-slate-600 bg-slate-100 rounded-xl">İptal</button>
+                    <button type="submit" class="py-3 text-sm font-semibold bg-blue-600 text-white rounded-xl">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bottom-Sheet Modal: Yeni Bina Ekle -->
+    <div id="newBuildingModal" class="fixed inset-0 bg-slate-900/65 hidden items-end sm:items-center justify-center z-50">
+        <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
+            <div class="px-5 py-4 bg-slate-900 text-white flex justify-between items-center">
+                <h3 class="font-bold text-base">Yeni Bina Oluştur</h3>
+                <button onclick="closeNewBuildingModal()" class="w-8 h-8 flex items-center justify-center text-slate-300"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form onsubmit="createNewBuilding(event)" class="p-4 space-y-3.5 safe-bottom">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Bina Adı *</label>
+                    <input type="text" id="new_bina_adi" required placeholder="ÖRN: YILDIZ APARTMANI" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl uppercase">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Tanımlama / Kimlik No</label>
+                    <input type="text" id="new_kimlikno" placeholder="ÖRN: 1234567890" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Bölge *</label>
+                    <input type="text" id="new_bolge" required placeholder="ÖRN: MERKEZ" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl uppercase">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Adres</label>
+                    <textarea id="new_adres" rows="2" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button type="button" onclick="closeNewBuildingModal()" class="py-3 text-sm text-slate-600 bg-slate-100 rounded-xl">İptal</button>
+                    <button type="submit" class="py-3 text-sm font-semibold bg-emerald-600 text-white rounded-xl">Oluştur</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Mobil Toast Bildirimi -->
+    <div id="toast" class="fixed top-16 left-4 right-4 sm:left-auto sm:right-5 sm:w-96 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg transform -translate-y-28 opacity-0 transition-all duration-300 flex items-center gap-3 z-50">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMsg" class="text-xs sm:text-sm font-medium">İşlem başarılı</span>
+    </div>
+
+    <script>
+        const DB_URL = "https://lggzdzffikrnewjmylift-default-rtdb.firebaseio.com/LiftMaintenance";
+        const USERS_URL = "https://lggzdzffikrnewjmylift-default-rtdb.firebaseio.com/LiftMaintenanceAdmin/ayarlar/kullanicilar.json";
+        const SOURCE_INSPECTIONS_URL = "https://gasolinemonitor.firebaseio.com/muayeneler.json";
+        const SESSION_STORAGE_KEY = "liftmaintenance_session_v1";
+
+        let allBuildings = {};
+        let allUsers = {};
+        let currentUser = null;
+        let sourceInspectionsByDate = {};
+        let selectedKey = null;
+        let pendingTransferPlan = [];
+        let activeMobileScreen = "buildings";
+        let dailyViewMode = "list"; // "list" | "map"
+
+        let sharedMap = null;
+        let sharedMapLayerGroup = null;
+        let mapMarkersByIndex = [];
+        let pickingBuildingKey = null;
+        let pickMarker = null;
+        let pickedCoords = null;
+
+        let matchModalContext = { sourceName: "", sourceKimlikNo: "", sourceAddress: "" };
+
+        function getLocalTodayIsoDate() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, "0");
+            const d = String(now.getDate()).padStart(2, "0");
+            return `${y}-${m}-${d}`;
+        }
+
+        function getTurkishDayNameFromIso(isoDateStr) {
+            const baseIso = isoDateStr || getLocalTodayIsoDate();
+            const [y, m, d] = baseIso.split("-").map(n => parseInt(n, 10));
+            const dt = new Date(y, (m || 1) - 1, d || 1);
+            return dt.toLocaleDateString("tr-TR", { weekday: "long" });
+        }
+
+        function formatTurkishFormattedDateFromIso(isoDateStr) {
+            const baseIso = isoDateStr || getLocalTodayIsoDate();
+            const [y, m, d] = baseIso.split("-");
+            if (!y || !m || !d) return baseIso;
+            return `${String(d).padStart(2, "0")}.${String(m).padStart(2, "0")}.${y}`;
+        }
+
+        function updateDailyDateHeaderDisplay(isoDateStr) {
+            const activeIso = isoDateStr || document.getElementById("dailyMapDateInput")?.value || getLocalTodayIsoDate();
+            const dayName = getTurkishDayNameFromIso(activeIso);
+            const formattedDate = formatTurkishFormattedDateFromIso(activeIso);
+
+            const topDateEl = document.getElementById("dailyTopDateLabel");
+            const topDayEl = document.getElementById("dailyTopDayName");
+            const inlineDayEl = document.getElementById("dailyInlineDayName");
+
+            if (topDateEl) topDateEl.textContent = formattedDate;
+            if (topDayEl) topDayEl.textContent = dayName;
+            if (inlineDayEl) inlineDayEl.textContent = dayName;
+        }
+
+        function handleDailyDateChange() {
+            const isoVal = document.getElementById("dailyMapDateInput")?.value || getLocalTodayIsoDate();
+            updateDailyDateHeaderDisplay(isoVal);
+            renderDailyMap();
+        }
+
+        function shiftDailyMapDate(deltaDays) {
+            const input = document.getElementById("dailyMapDateInput");
+            const baseIso = input.value || getLocalTodayIsoDate();
+            const [y, m, d] = baseIso.split("-").map(n => parseInt(n, 10));
+            const dt = new Date(y, (m || 1) - 1, (d || 1) + deltaDays);
+            const ny = dt.getFullYear();
+            const nm = String(dt.getMonth() + 1).padStart(2, "0");
+            const nd = String(dt.getDate()).padStart(2, "0");
+            const nextIso = `${ny}-${nm}-${nd}`;
+            input.value = nextIso;
+            updateDailyDateHeaderDisplay(nextIso);
+            renderDailyMap();
+        }
+
+        async function createBuildingFromMatchModal() {
+            if (!requireBuildingEditPermission()) return;
+
+            const rawName = cleanStr(matchModalContext.sourceName).toLocaleUpperCase("tr-TR");
+            const kimlikno = cleanStr(matchModalContext.sourceKimlikNo);
+            const adres = cleanStr(matchModalContext.sourceAddress);
+
+            if (!rawName && !kimlikno) {
+                showToast("Yeni kayıt oluşturmak için bina adı veya tanımlama bilgisi gerekli.", true);
+                return;
+            }
+
+            let targetKey = rawName || `KAYIT_${kimlikno}`;
+            if (allBuildings[targetKey]) {
+                targetKey = kimlikno ? `${targetKey} (${kimlikno})` : `${targetKey}_${Date.now().toString().slice(-3)}`;
+            }
+
+            const defaultRegion = getSortedRegionsList()[0] || "MERKEZ";
+            const newBuilding = {
+                isim: encodeStr(targetKey),
+                kimlikno: encodeStr(kimlikno),
+                kimliknumarası: encodeStr(kimlikno),
+                bölge: encodeStr(defaultRegion),
+                adres: encodeStr(adres),
+                açıklama: encodeStr(""),
+                borç: encodeStr(""),
+                email: encodeStr(""),
+                grup: "[]",
+                konum: encodeStr(""),
+                muayenelistesi: "[]",
+                raportarihlistesi: "[]",
+                revizyontakip: "[]",
+                telefon: encodeStr(""),
+                vergi_no: encodeStr(""),
+                yönetici: encodeStr(""),
+                ücret: encodeStr("")
+            };
+
+            try {
+                const res = await fetch(`${DB_URL}/${encodeURIComponent(targetKey)}.json`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(newBuilding)
+                });
+                if (!res.ok) throw new Error("Yeni bina kaydı oluşturulamadı.");
+
+                allBuildings[targetKey] = newBuilding;
+                if (kimlikno) {
+                    copyToClipboard(kimlikno, "Tanımlama");
+                }
+                closeMatchBuildingModal();
+                populateRegions();
+                filterBuildings();
+                renderDailyMap();
+                selectBuilding(targetKey);
+                switchTab("info");
+                showToast(`Yeni bina kaydı oluşturuldu: ${targetKey}`);
+            } catch (err) {
+                showToast("Hata: " + err.message, true);
+            }
+        }
+
+        function copyToClipboard(text, label = "Tanımlama") {
+            const val = cleanStr(text);
+            if (!val || val === "-") {
+                showToast(`Kopyalanacak ${label} bulunamadı.`, true);
+                return;
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(val)
+                    .then(() => showToast(`${label} kopyalandı: ${val}`))
+                    .catch(() => fallbackCopyText(val, label));
+            } else {
+                fallbackCopyText(val, label);
+            }
+        }
+
+        function fallbackCopyText(val, label) {
+            const ta = document.createElement("textarea");
+            ta.value = val;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand("copy");
+                showToast(`${label} kopyalandı: ${val}`);
+            } catch (_) {
+                showToast("Panoya kopyalanamadı.", true);
+            }
+            document.body.removeChild(ta);
+        }
+
+        function setDailyViewMode(mode) {
+            dailyViewMode = mode === "map" ? "map" : "list";
+            const mapContainer = document.getElementById("dailyMapContainer");
+            const listContainer = document.getElementById("dailyMapSidebarList");
+            const btnList = document.getElementById("btnModeDailyList");
+            const btnMap = document.getElementById("btnModeDailyMap");
+
+            if (dailyViewMode === "map") {
+                mapContainer.classList.remove("hidden");
+                listContainer.classList.add("hidden");
+                btnMap.className = "px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs flex items-center gap-1";
+                btnList.className = "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 flex items-center gap-1";
+                if (sharedMap) {
+                    setTimeout(() => {
+                        sharedMap.invalidateSize();
+                        renderDailyMap();
+                    }, 120);
+                }
+            } else {
+                mapContainer.classList.add("hidden");
+                listContainer.classList.remove("hidden");
+                btnList.className = "px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs flex items-center gap-1";
+                btnMap.className = "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 flex items-center gap-1";
+            }
+        }
+
+        function extractBuildingFilterTokens(rawText) {
+            let cleaned = cleanStr(rawText).toLocaleUpperCase("tr-TR");
+            const stopSegments = [
+                "KONUTLARI",
+                ":",
+                "NO:",
+                "NO",
+                "SİTESİ",
+                "SITESI",
+                "EVLERİ",
+                "EVLERI",
+                "APARTMANI",
+                "APT.",
+                "BLOK",
+                "APT"
+            ];
+            stopSegments.forEach(seg => {
+                cleaned = cleaned.split(seg).join(" ");
+            });
+            cleaned = cleaned.replace(/[.,()\-/]/g, " ").replace(/\s+/g, " ").trim();
+            if (!cleaned) return [];
+
+            return cleaned
+                .split(" ")
+                .map(t => t.trim())
+                .filter(t => t.length >= 2 || /^\d+$/.test(t));
+        }
+
+        function openMatchBuildingModal(sourceName, sourceKimlikNo = "", sourceAddress = "") {
+            matchModalContext = {
+                sourceName: cleanStr(sourceName),
+                sourceKimlikNo: cleanStr(sourceKimlikNo),
+                sourceAddress: cleanStr(sourceAddress)
+            };
+            const tokens = extractBuildingFilterTokens(sourceName);
+            document.getElementById("matchSourceName").textContent = matchModalContext.sourceName || "-";
+            document.getElementById("matchSourceKimlik").textContent = matchModalContext.sourceKimlikNo || "-";
+            document.getElementById("matchSourceAddress").textContent = matchModalContext.sourceAddress || "Adres bilgisi yok";
+            document.getElementById("matchFilterTokens").textContent = tokens.length > 0 ? tokens.join(" • ") : "-";
+            document.getElementById("matchManualFilterInput").value = tokens.join(" ");
+
+            const modal = document.getElementById("matchBuildingModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            renderMatchBuildingCandidates();
+            pushAppHistoryState("matchModal");
+        }
+
+        function closeMatchBuildingModal() {
+            document.getElementById("matchBuildingModal").classList.add("hidden");
+            document.getElementById("matchBuildingModal").classList.remove("flex");
+        }
+
+        function renderMatchBuildingCandidates() {
+            const listEl = document.getElementById("matchCandidatesList");
+            const manualText = cleanStr(document.getElementById("matchManualFilterInput").value);
+            const tokens = manualText
+                ? extractBuildingFilterTokens(manualText)
+                : extractBuildingFilterTokens(matchModalContext.sourceName);
+
+            const scored = Object.keys(allBuildings).map(bKey => {
+                const b = allBuildings[bKey];
+                const bName = cleanStr(b.isim) || bKey;
+                const bRegion = cleanStr(b.bölge);
+                const bAddress = cleanStr(b.adres);
+                const bKimlik = cleanStr(b.kimlikno) || cleanStr(b.kimliknumarası);
+                const hay = `${bName} ${bKey} ${bRegion} ${bAddress}`.toLocaleUpperCase("tr-TR");
+                const hayTokens = extractBuildingFilterTokens(bName);
+
+                let score = 0;
+                const matchedTokens = [];
+                tokens.forEach(tok => {
+                    if (hayTokens.includes(tok)) {
+                        score += 3;
+                        matchedTokens.push(tok);
+                    } else if (hay.includes(tok)) {
+                        score += 1.5;
+                        matchedTokens.push(tok);
+                    }
+                });
+
+                return { key: bKey, bName, bRegion, bAddress, bKimlik, score, matchedTokens };
+            });
+
+            const filtered = tokens.length > 0
+                ? scored.filter(item => item.score > 0).sort((a, b) => b.score - a.score || a.bName.localeCompare(b.bName, "tr"))
+                : scored.sort((a, b) => a.bName.localeCompare(b.bName, "tr"));
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="p-6 text-center bg-white rounded-2xl border border-slate-200 space-y-3">
+                        <div class="text-slate-500 text-sm font-medium">Filtre kriterine uyan kayıtlı bina bulunamadı.</div>
+                        <button type="button" onclick="createBuildingFromMatchModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 active:bg-emerald-700 text-white text-xs font-bold shadow-xs">
+                            <i class="fa-solid fa-building-circle-check"></i> Yeni Kayıt Oluştur (Tanımlama: ${matchModalContext.sourceKimlikNo || "-"})
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.slice(0, 60).map(item => {
+                const safeKey = item.key.replace(/'/g, "\\'");
+                return `
+                    <div class="p-3.5 rounded-2xl border border-slate-200 bg-white flex items-center justify-between gap-2 shadow-2xs">
+                        <div class="min-w-0 space-y-0.5">
+                            <div class="font-bold text-base text-slate-900 truncate">${item.bName}</div>
+                            <div class="text-xs text-slate-600 line-clamp-2">
+                                <i class="fa-solid fa-location-dot text-slate-400 mr-1"></i>${item.bAddress || "Adres girilmemiş"}
+                            </div>
+                            <div class="text-[11px] text-slate-500 truncate">
+                                ${item.bRegion ? `${item.bRegion} • ` : ""}Tanımlama: <span class="font-mono font-semibold text-indigo-700">${item.bKimlik || "Yok"}</span>
+                                ${item.matchedTokens.length ? ` • Eşleşen: <b class="text-emerald-700">${item.matchedTokens.join(", ")}</b>` : ""}
+                            </div>
+                        </div>
+                        <button type="button" onclick="applyMatchedBuilding('${safeKey}')" class="px-4 py-2 rounded-xl bg-blue-600 active:bg-blue-700 text-white text-xs font-bold shrink-0">
+                            Seç
+                        </button>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        async function applyMatchedBuilding(buildingKey) {
+            if (!buildingKey || !allBuildings[buildingKey]) return;
+            const b = allBuildings[buildingKey];
+            const existingKimlik = cleanStr(b.kimlikno);
+            const existingAltKimlik = cleanStr(b.kimliknumarası);
+            const incomingKimlik = matchModalContext.sourceKimlikNo;
+
+            if (incomingKimlik) {
+                copyToClipboard(incomingKimlik, "Tanımlama");
+            }
+
+            if (incomingKimlik && !existingKimlik && canEditBuildings()) {
+                try {
+                    const payload = {
+                        kimlikno: encodeStr(incomingKimlik),
+                        kimliknumarası: encodeStr(existingAltKimlik || incomingKimlik)
+                    };
+                    await fetch(`${DB_URL}/${encodeURIComponent(buildingKey)}.json`, {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                    Object.assign(allBuildings[buildingKey], payload);
+                } catch (_) {}
+            }
+
+            closeMatchBuildingModal();
+            selectBuilding(buildingKey);
+            switchTab("info");
+        }
+
+        function isAdmin() {
+            return Boolean(currentUser && String(currentUser.rol || "").toLowerCase() === "admin");
+        }
+
+        function canEditBuildings() {
+            if (!currentUser) return false;
+            if (isAdmin()) return true;
+            return Boolean(currentUser.binaDuzenlemeYetkisi);
+        }
+
+        function requireAdmin() {
+            if (!isAdmin()) {
+                showToast("Bu işlem için Admin yetkisi gereklidir.", true);
+                return false;
+            }
+            return true;
+        }
+
+        function requireBuildingEditPermission() {
+            if (!canEditBuildings()) {
+                showToast("Bina düzenleme yetkiniz bulunmuyor.", true);
+                return false;
+            }
+            return true;
+        }
+
+        function getAdminWhatsAppNumber() {
+            const directNo = String(currentUser?.whatsappNo || "").replace(/\D/g, "");
+            if (directNo) return directNo;
+
+            for (const u of Object.values(allUsers || {})) {
+                if (!u || typeof u !== "object") continue;
+                if (String(u.rol || "").toLowerCase() === "admin") {
+                    const num = String(u.whatsappNo || u.telefon || "").replace(/\D/g, "");
+                    if (num) return num;
+                }
+            }
+            return "";
+        }
+
+        function buildAgreementWhatsAppMessage(buildingKey, ucret, renk, anlasmaNot) {
+            const b = allBuildings[buildingKey] || {};
+            const binaAdi = cleanStr(b.isim) || buildingKey || "-";
+            const kimlikNo = cleanStr(b.kimlikno) || cleanStr(b.kimliknumarası) || "-";
+            const fiyatText = cleanStr(ucret) ? `${cleanStr(ucret)} ₺` : "Belirtilmedi";
+            const renkText = cleanStr(renk) || "Belirtilmedi";
+            const notLine = cleanStr(anlasmaNot) ? `\nAnlaşma Notu: ${cleanStr(anlasmaNot)}` : "";
+
+            return `Bina: ${binaAdi}\nTanımlama: ${kimlikNo}\nRevizyon Fiyatı: ${fiyatText}\nAnlaşma Rengi: ${renkText}${notLine}\nDurum: Anlaşıldı`;
+        }
+
+        function openWhatsAppForAgreement(buildingKey, ucret, renk, anlasmaNot) {
+            const rawPhone = getAdminWhatsAppNumber();
+            if (!rawPhone) {
+                showToast("Admin WhatsApp numarası tanımlı değil. Kullanıcı yönetiminden ekleyin.", true);
+                return;
+            }
+            let normalizedPhone = rawPhone;
+            if (normalizedPhone.length === 10 && normalizedPhone.startsWith("5")) {
+                normalizedPhone = "90" + normalizedPhone;
+            } else if (normalizedPhone.length === 11 && normalizedPhone.startsWith("05")) {
+                normalizedPhone = "9" + normalizedPhone;
+            }
+
+            const text = buildAgreementWhatsAppMessage(buildingKey, ucret, renk, anlasmaNot);
+            const url = `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(text)}`;
+            window.open(url, "_blank");
+        }
+
+        function selectAgreementColor(color) {
+            const current = document.getElementById("insp_hedef_etiket").value;
+            const nextVal = current === color ? "" : color;
+            document.getElementById("insp_hedef_etiket").value = nextVal;
+            updateAgreementColorButtons();
+        }
+
+        function updateAgreementColorButtons() {
+            const val = document.getElementById("insp_hedef_etiket").value;
+            const btnYesil = document.getElementById("btnColorYesil");
+            const btnMavi = document.getElementById("btnColorMavi");
+
+            btnYesil.className = val === "YEŞİL"
+                ? "py-2 px-2.5 rounded-lg border-2 border-emerald-600 bg-emerald-200 text-emerald-950 font-extrabold text-xs flex items-center justify-center gap-1.5 ring-2 ring-emerald-400 transition"
+                : "py-2 px-2.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition";
+
+            btnMavi.className = val === "MAVİ"
+                ? "py-2 px-2.5 rounded-lg border-2 border-sky-600 bg-sky-200 text-sky-950 font-extrabold text-xs flex items-center justify-center gap-1.5 ring-2 ring-sky-400 transition"
+                : "py-2 px-2.5 rounded-lg border border-sky-300 bg-sky-50 text-sky-800 font-bold text-xs flex items-center justify-center gap-1.5 transition";
+        }
+
+        function handleAgreementCheckboxChange() {
+            const checked = document.getElementById("insp_anlasma_var").checked;
+            const notInput = document.getElementById("insp_anlasma_not");
+            if (checked && !cleanStr(notInput.value)) {
+                notInput.value = "Anlaşıldı";
+            }
+        }
+
+        async function fetchUsersFromFirebase() {
+            const res = await fetch(`${USERS_URL}?t=${Date.now()}`);
+            if (!res.ok) throw new Error("Kullanıcı verileri Firebase'den alınamadı.");
+            const data = await res.json();
+            allUsers = (data && typeof data === "object") ? data : {};
+            return allUsers;
+        }
+
+        function buildUserSessionObject(key, rec) {
+            const role = String(rec.rol || "kullanici").toLowerCase();
+            return {
+                key,
+                adSoyad: rec.adSoyad || rec.kullaniciAdi || key,
+                kullaniciAdi: rec.kullaniciAdi || key,
+                rol: role,
+                aktif: rec.aktif !== false,
+                binaDuzenlemeYetkisi: role === "admin" ? true : Boolean(rec.binaDuzenlemeYetkisi),
+                whatsappNo: String(rec.whatsappNo || "").trim(),
+                sifre: String(rec.sifre || "")
+            };
+        }
+
+        function matchUserRecord(usersObj, usernameInput, passwordInput) {
+            const uNorm = String(usernameInput || "").trim().toLowerCase();
+            const pVal = String(passwordInput || "");
+            if (!uNorm || !pVal) return null;
+
+            for (const [key, rec] of Object.entries(usersObj || {})) {
+                if (!rec || typeof rec !== "object") continue;
+                const recUsername = String(rec.kullaniciAdi || "").trim().toLowerCase();
+                const recKey = String(key || "").trim().toLowerCase();
+                const recPass = String(rec.sifre || "");
+                const isActive = rec.aktif !== false;
+
+                if ((recUsername === uNorm || recKey === uNorm) && recPass === pVal && isActive) {
+                    return buildUserSessionObject(key, rec);
+                }
+            }
+            return null;
+        }
+
+        function applyRolePermissions() {
+            const admin = isAdmin();
+            const allowBuildingEdit = canEditBuildings();
+            const roleBadge = document.getElementById("roleBadge");
+            const btnOpenInspectionModal = document.getElementById("btnOpenInspectionModal");
+            const buildingFormFieldset = document.getElementById("buildingFormFieldset");
+            const bottomNavBar = document.getElementById("bottomNavBar");
+            const navActionsBtn = document.getElementById("nav-actions");
+
+            if (currentUser) {
+                roleBadge.classList.remove("hidden");
+                roleBadge.textContent = admin ? "ADMIN" : "KULLANICI";
+                roleBadge.className = admin
+                    ? "text-[10px] font-bold px-1.5 py-0.5 rounded uppercase shrink-0 bg-purple-600 text-white"
+                    : "text-[10px] font-bold px-1.5 py-0.5 rounded uppercase shrink-0 bg-slate-700 text-slate-200";
+            }
+
+            btnOpenInspectionModal.classList.toggle("hidden", !allowBuildingEdit);
+            buildingFormFieldset.disabled = !allowBuildingEdit;
+            const deleteSection = document.getElementById("deleteBuildingSection");
+            if (deleteSection) {
+                deleteSection.classList.toggle("hidden", !admin);
+            }
+
+            if (admin) {
+                navActionsBtn.classList.remove("hidden");
+                bottomNavBar.className = "bg-white border-t border-slate-200 grid grid-cols-3 shrink-0 z-30 safe-bottom shadow-[0_-2px_10px_rgba(0,0,0,0.04)]";
+            } else {
+                navActionsBtn.classList.add("hidden");
+                bottomNavBar.className = "bg-white border-t border-slate-200 grid grid-cols-2 shrink-0 z-30 safe-bottom shadow-[0_-2px_10px_rgba(0,0,0,0.04)]";
+                if (activeMobileScreen === "actions") {
+                    activeMobileScreen = "buildings";
+                }
+            }
+
+            if (selectedKey && allBuildings[selectedKey]) {
+                renderInspections(allBuildings[selectedKey]);
+            }
+        }
+
+        function showAuthScreen(statusMsg = "Lütfen kullanıcı bilgilerinizle giriş yapın.", errorMsg = "") {
+            document.getElementById("authStatusText").textContent = statusMsg;
+            const errEl = document.getElementById("loginErrorMsg");
+            if (errorMsg) {
+                errEl.textContent = errorMsg;
+                errEl.classList.remove("hidden");
+            } else {
+                errEl.textContent = "";
+                errEl.classList.add("hidden");
+            }
+            document.getElementById("authScreen").classList.remove("hidden");
+            document.getElementById("authScreen").classList.add("flex");
+        }
+
+        function hideAuthScreen() {
+            document.getElementById("authScreen").classList.add("hidden");
+            document.getElementById("authScreen").classList.remove("flex");
+        }
+
+        async function handleLoginSubmit(e) {
+            e.preventDefault();
+            const username = document.getElementById("loginUsername").value.trim();
+            const password = document.getElementById("loginPassword").value;
+            const btn = document.getElementById("loginSubmitBtn");
+            const errEl = document.getElementById("loginErrorMsg");
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Doğrulanıyor...';
+            errEl.classList.add("hidden");
+
+            try {
+                const users = await fetchUsersFromFirebase();
+                const matched = matchUserRecord(users, username, password);
+
+                if (!matched) {
+                    throw new Error("Kullanıcı adı, şifre hatalı veya hesap pasif durumda.");
+                }
+
+                currentUser = matched;
+                localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+                    kullaniciAdi: matched.kullaniciAdi,
+                    sifre: matched.sifre
+                }));
+
+                hideAuthScreen();
+                applyRolePermissions();
+                await fetchBuildings();
+                switchMobileScreen(activeMobileScreen || "buildings");
+                showToast(`Hoş geldiniz, ${matched.adSoyad}`);
+            } catch (err) {
+                errEl.textContent = err.message || "Giriş başarısız.";
+                errEl.classList.remove("hidden");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Giriş Yap';
+            }
+        }
+
+        async function restoreAndVerifySession() {
+            let saved = null;
+            try {
+                const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+                if (raw) saved = JSON.parse(raw);
+            } catch (_) {
+                saved = null;
+            }
+
+            if (!saved || !saved.kullaniciAdi || !saved.sifre) {
+                showAuthScreen("Devam etmek için kullanıcı girişi yapın.");
+                return;
+            }
+
+            document.getElementById("loginUsername").value = saved.kullaniciAdi;
+            showAuthScreen("Hafızadaki oturum Firebase üzerinden teyit ediliyor...");
+
+            try {
+                const users = await fetchUsersFromFirebase();
+                const verified = matchUserRecord(users, saved.kullaniciAdi, saved.sifre);
+
+                if (!verified) {
+                    localStorage.removeItem(SESSION_STORAGE_KEY);
+                    currentUser = null;
+                    showAuthScreen("Oturum doğrulanamadı.", "Kullanıcı bilgileri değişmiş veya hesap pasif hale getirilmiş. Lütfen tekrar giriş yapın.");
+                    return;
+                }
+
+                currentUser = verified;
+                hideAuthScreen();
+                applyRolePermissions();
+                await fetchBuildings();
+                switchMobileScreen(activeMobileScreen || "buildings");
+            } catch (err) {
+                showAuthScreen("Firebase teyit bağlantısı kurulamadı.", "İnternet bağlantınızı kontrol edip tekrar deneyin.");
+            }
+        }
+
+        function logoutUser() {
+            localStorage.removeItem(SESSION_STORAGE_KEY);
+            currentUser = null;
+            document.getElementById("loginPassword").value = "";
+            showAuthScreen("Oturum kapatıldı. Lütfen giriş yapın.");
+        }
+
+        function syncBuildingEditCheckboxByRole() {
+            const rol = document.getElementById("user_rol").value;
+            const cb = document.getElementById("user_binaDuzenlemeYetkisi");
+            if (rol === "admin") {
+                cb.checked = true;
+                cb.disabled = true;
+            } else {
+                cb.disabled = false;
+            }
+        }
+
+        async function openUsersModal() {
+            if (!requireAdmin()) return;
+            pushAppHistoryState("usersModal");
+            const modal = document.getElementById("usersModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            resetUserForm();
+            await loadAndRenderUsersList();
+        }
+
+        function closeUsersModal() {
+            document.getElementById("usersModal").classList.add("hidden");
+            document.getElementById("usersModal").classList.remove("flex");
+        }
+
+        function resetUserForm() {
+            document.getElementById("user_edit_key").value = "";
+            document.getElementById("userFormTitle").textContent = "Yeni Kullanıcı Ekle";
+            document.getElementById("user_adSoyad").value = "";
+            document.getElementById("user_kullaniciAdi").value = "";
+            document.getElementById("user_sifre").value = "";
+            document.getElementById("user_rol").value = "kullanici";
+            document.getElementById("user_whatsappNo").value = "";
+            document.getElementById("user_aktif").checked = true;
+            document.getElementById("user_binaDuzenlemeYetkisi").checked = false;
+            syncBuildingEditCheckboxByRole();
+        }
+
+        async function loadAndRenderUsersList() {
+            const container = document.getElementById("usersListContainer");
+            container.innerHTML = `<div class="p-4 text-center text-slate-400 text-xs"><i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Kullanıcılar yükleniyor...</div>`;
+
+            try {
+                await fetchUsersFromFirebase();
+                const keys = Object.keys(allUsers);
+                if (keys.length === 0) {
+                    container.innerHTML = `<div class="p-4 text-center text-slate-400 text-xs">Kayıtlı kullanıcı bulunamadı.</div>`;
+                    return;
+                }
+
+                container.innerHTML = keys.map(key => {
+                    const u = allUsers[key] || {};
+                    const isAct = u.aktif !== false;
+                    const uRole = String(u.rol || "kullanici").toLowerCase();
+                    const hasEdit = uRole === "admin" ? true : Boolean(u.binaDuzenlemeYetkisi);
+                    const waNo = String(u.whatsappNo || "").trim();
+                    const roleBadgeClass = uRole === "admin"
+                        ? "bg-purple-100 text-purple-800 border-purple-200"
+                        : "bg-slate-100 text-slate-700 border-slate-200";
+                    const statusBadge = isAct
+                        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">AKTİF</span>`
+                        : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-red-100 text-red-800">PASİF</span>`;
+                    const editBadge = hasEdit
+                        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800">DÜZENLEME YETKİLİ</span>`
+                        : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-500">DÜZENLEME YOK</span>`;
+
+                    return `
+                        <div class="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="font-bold text-sm text-slate-900 truncate">${u.adSoyad || key}</span>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${roleBadgeClass} uppercase">${uRole}</span>
+                                    ${statusBadge}
+                                    ${editBadge}
+                                </div>
+                                <div class="text-xs text-slate-500 mt-0.5 truncate">
+                                    Kullanıcı: <b class="font-mono text-slate-700">${u.kullaniciAdi || key}</b> • Şifre: <span class="font-mono">${u.sifre || "-"}</span>
+                                    ${waNo ? ` • WP: <span class="font-mono text-emerald-700">${waNo}</span>` : ""}
+                                </div>
+                            </div>
+                            <button type="button" onclick="editUserRecord('${key.replace(/'/g, "\\'")}') " class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0" title="Düzenle">
+                                <i class="fa-solid fa-pen text-xs"></i>
+                            </button>
+                        </div>
+                    `;
+                }).join("");
+            } catch (err) {
+                container.innerHTML = `<div class="p-4 text-center text-red-600 text-xs">Hata: ${err.message}</div>`;
+            }
+        }
+
+        function editUserRecord(key) {
+            if (!requireAdmin()) return;
+            const u = allUsers[key];
+            if (!u) return;
+
+            const uRole = String(u.rol || "kullanici").toLowerCase() === "admin" ? "admin" : "kullanici";
+            document.getElementById("user_edit_key").value = key;
+            document.getElementById("userFormTitle").textContent = `Kullanıcı Düzenle (${key})`;
+            document.getElementById("user_adSoyad").value = u.adSoyad || "";
+            document.getElementById("user_kullaniciAdi").value = u.kullaniciAdi || key;
+            document.getElementById("user_sifre").value = u.sifre || "";
+            document.getElementById("user_rol").value = uRole;
+            document.getElementById("user_whatsappNo").value = u.whatsappNo || "";
+            document.getElementById("user_aktif").checked = u.aktif !== false;
+            document.getElementById("user_binaDuzenlemeYetkisi").checked = uRole === "admin" ? true : Boolean(u.binaDuzenlemeYetkisi);
+            syncBuildingEditCheckboxByRole();
+        }
+
+        async function saveUserRecord(e) {
+            e.preventDefault();
+            if (!requireAdmin()) return;
+
+            const btn = document.getElementById("saveUserBtn");
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Kaydediliyor...';
+
+            try {
+                const editKey = document.getElementById("user_edit_key").value.trim();
+                const adSoyad = document.getElementById("user_adSoyad").value.trim();
+                const kullaniciAdi = document.getElementById("user_kullaniciAdi").value.trim();
+                const sifre = document.getElementById("user_sifre").value;
+                const rol = document.getElementById("user_rol").value;
+                const whatsappNo = document.getElementById("user_whatsappNo").value.trim();
+                const aktif = document.getElementById("user_aktif").checked;
+                const binaDuzenlemeYetkisi = rol === "admin" ? true : document.getElementById("user_binaDuzenlemeYetkisi").checked;
+
+                if (!adSoyad || !kullaniciAdi || !sifre) {
+                    throw new Error("Ad soyad, kullanıcı adı ve şifre zorunludur.");
+                }
+
+                let targetKey = editKey;
+                if (!targetKey) {
+                    const baseKey = kullaniciAdi.toLowerCase().replace(/[^a-z0-9_]/g, "_") || `kullanici_${Date.now()}`;
+                    targetKey = allUsers[baseKey] ? `${baseKey}_${Date.now().toString().slice(-4)}` : baseKey;
+                }
+
+                const existingRec = allUsers[targetKey] || {};
+                const payload = {
+                    ...existingRec,
+                    adSoyad,
+                    aktif,
+                    binaDuzenlemeYetkisi,
+                    guncellenmeTarihi: new Date().toISOString(),
+                    kullaniciAdi,
+                    rol,
+                    sifre,
+                    whatsappNo
+                };
+
+                const baseUrl = USERS_URL.replace(/\.json$/, "");
+                const res = await fetch(`${baseUrl}/${encodeURIComponent(targetKey)}.json`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!res.ok) throw new Error("Kullanıcı Firebase'e kaydedilemedi.");
+
+                allUsers[targetKey] = payload;
+
+                if (currentUser && currentUser.key === targetKey) {
+                    currentUser = buildUserSessionObject(targetKey, payload);
+                    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+                        kullaniciAdi: currentUser.kullaniciAdi,
+                        sifre: currentUser.sifre
+                    }));
+                    applyRolePermissions();
+                }
+
+                resetUserForm();
+                await loadAndRenderUsersList();
+                showToast("Kullanıcı bilgileri ve yetkileri kaydedildi.");
+            } catch (err) {
+                showToast("Hata: " + err.message, true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Kaydet';
+            }
+        }
+
+        function isMobileView() {
+            return window.innerWidth < 768;
+        }
+
+        function switchMobileScreen(screen) {
+            if (screen === "actions" && !isAdmin()) {
+                screen = "buildings";
+            }
+            activeMobileScreen = screen;
+
+            const listEl = document.getElementById("viewBuildingsList");
+            const detailEl = document.getElementById("viewBuildingDetail");
+            const mapEl = document.getElementById("viewDailyMap");
+            const actionsEl = document.getElementById("viewActions");
+
+            ["buildings", "map", "actions"].forEach(s => {
+                const btn = document.getElementById(`nav-${s}`);
+                if (!btn) return;
+                btn.className = s === screen
+                    ? "py-2.5 flex flex-col items-center justify-center gap-1 text-blue-600 font-semibold"
+                    : "py-2.5 flex flex-col items-center justify-center gap-1 text-slate-500";
+                if (s === "actions" && !isAdmin()) {
+                    btn.classList.add("hidden");
+                }
+            });
+
+            listEl.classList.add("hidden");
+            detailEl.classList.add("hidden");
+            mapEl.classList.add("hidden");
+            mapEl.classList.remove("flex");
+            actionsEl.classList.add("hidden");
+
+            document.getElementById("mobileBackBtn").classList.add("hidden");
+            document.getElementById("headerLogo").classList.remove("hidden");
+
+            if (screen === "buildings") {
+                if (isMobileView()) {
+                    if (selectedKey && allBuildings[selectedKey]) {
+                        detailEl.classList.remove("hidden");
+                        document.getElementById("mobileBackBtn").classList.remove("hidden");
+                        document.getElementById("headerLogo").classList.add("hidden");
+                        document.getElementById("headerTitle").textContent = cleanStr(allBuildings[selectedKey].isim) || selectedKey;
+                        document.getElementById("headerSubtitle").textContent = cleanStr(allBuildings[selectedKey].bölge) || "Bina Detayı";
+                    } else {
+                        listEl.classList.remove("hidden");
+                        document.getElementById("headerTitle").textContent = "LiftMaintenance";
+                        document.getElementById("headerSubtitle").textContent = "Bina Listesi";
+                    }
+                } else {
+                    listEl.classList.remove("hidden");
+                    detailEl.classList.remove("hidden");
+                }
+            } else if (screen === "map") {
+                mapEl.classList.remove("hidden");
+                mapEl.classList.add("flex");
+                document.getElementById("headerTitle").textContent = "Günlük Muayene";
+                document.getElementById("headerSubtitle").textContent = "Günlük liste & Google Uydu haritası";
+                initAndRenderDailyMap(false);
+            } else if (screen === "actions") {
+                actionsEl.classList.remove("hidden");
+                document.getElementById("headerTitle").textContent = "İşlemler";
+                document.getElementById("headerSubtitle").textContent = "Admin yönetim ekranı";
+            }
+        }
+
+        function backToMobileList() {
+            selectedKey = null;
+            filterBuildings();
+            switchMobileScreen("buildings");
+        }
+
+        function fillCurrentGpsLocation() {
+            if (!requireBuildingEditPermission()) return;
+            if (!navigator.geolocation) {
+                showToast("Cihazınız konum özelliğini desteklemiyor.", true);
+                return;
+            }
+            showToast("GPS konumu alınıyor...");
+            navigator.geolocation.getCurrentPosition(
+                pos => {
+                    const lat = pos.coords.latitude.toFixed(6);
+                    const lng = pos.coords.longitude.toFixed(6);
+                    document.getElementById("edit_konum").value = `${lat} , ${lng}`;
+                    showToast("Konum alındı! Kaydetmeyi unutmayın.");
+                },
+                err => showToast("Konum alınamadı: " + err.message, true),
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+
+        function cleanStr(val) {
+            if (val === null || val === undefined) return "";
+            let s = String(val).trim();
+            if (s.startsWith('"') && s.endsWith('"')) {
+                try {
+                    return String(JSON.parse(s)).trim();
+                } catch (e) {
+                    return s.slice(1, -1).trim();
+                }
+            }
+            return s;
+        }
+
+        function normalizeKimlik(val) {
+            return cleanStr(val).replace(/\s+/g, "").toLocaleUpperCase("tr-TR");
+        }
+
+        function encodeStr(val) {
+            return JSON.stringify(val || "");
+        }
+
+        function parseList(val) {
+            if (!val) return [];
+            if (Array.isArray(val)) return val;
+            try {
+                let parsed = JSON.parse(val);
+                if (typeof parsed === 'string') parsed = JSON.parse(parsed);
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function parseCoordinates(konumRaw) {
+            const cleaned = cleanStr(konumRaw).replace(/;/g, ",").replace(/:/g, ",");
+            if (!cleaned) return null;
+            const parts = cleaned.split(",").map(p => parseFloat(p.trim().replace(",", ".")));
+            if (parts.length !== 2) return null;
+            const [lat, lng] = parts;
+            if (Number.isNaN(lat) || Number.isNaN(lng)) return null;
+            if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+            return { lat, lng };
+        }
+
+        function findBuildingByKimlikOrName(kimlikNo, binaAdi) {
+            const normKimlik = normalizeKimlik(kimlikNo);
+            if (normKimlik) {
+                for (const bKey of Object.keys(allBuildings)) {
+                    const b = allBuildings[bKey];
+                    const k1 = normalizeKimlik(b.kimlikno);
+                    const k2 = normalizeKimlik(b.kimliknumarası);
+                    if ((k1 && k1 === normKimlik) || (k2 && k2 === normKimlik)) {
+                        return { key: bKey, data: b };
+                    }
+                }
+            }
+            const normName = cleanStr(binaAdi).toLocaleUpperCase("tr-TR");
+            if (normName && allBuildings[normName]) {
+                return { key: normName, data: allBuildings[normName] };
+            }
+            for (const bKey of Object.keys(allBuildings)) {
+                const b = allBuildings[bKey];
+                if (cleanStr(b.isim).toLocaleUpperCase("tr-TR") === normName) {
+                    return { key: bKey, data: b };
+                }
+            }
+            return null;
+        }
+
+        function toDateKeyFromInput(isoDateStr) {
+            if (!isoDateStr) return "";
+            const [y, m, d] = isoDateStr.split("-");
+            return `${d}-${m}-${y}`;
+        }
+
+        async function ensureSourceInspectionsLoaded(force = false) {
+            if (!force && Object.keys(sourceInspectionsByDate).length > 0) {
+                return sourceInspectionsByDate;
+            }
+            const res = await fetch(SOURCE_INSPECTIONS_URL);
+            if (!res.ok) throw new Error("Muayene programı alınamadı.");
+            const data = await res.json();
+            sourceInspectionsByDate = data && typeof data === "object" ? data : {};
+            return sourceInspectionsByDate;
+        }
+
+        async function reloadDailyMapData() {
+            await initAndRenderDailyMap(true);
+            showToast("Günlük muayene listesi güncellendi.");
+        }
+
+        async function initAndRenderDailyMap(forceReload = false) {
+            const dateInput = document.getElementById("dailyMapDateInput");
+
+            if (!sharedMap) {
+                sharedMap = L.map("dailySharedMap").setView([40.9128, 38.3895], 14);
+                L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", {
+                    maxZoom: 21,
+                    attribution: "&copy; Google Uydu"
+                }).addTo(sharedMap);
+                sharedMapLayerGroup = L.layerGroup().addTo(sharedMap);
+                sharedMap.on("click", handleMapClickForLocationPick);
+            }
+
+            if (!dateInput.value) {
+                dateInput.value = getLocalTodayIsoDate();
+            }
+            updateDailyDateHeaderDisplay(dateInput.value);
+
+            try {
+                await ensureSourceInspectionsLoaded(forceReload);
+            } catch (err) {
+                showToast("Muayene listesi yüklenemedi: " + err.message, true);
+            }
+
+            setDailyViewMode(dailyViewMode);
+            renderDailyMap();
+        }
+
+        function startPickingLocationOnMap(buildingKey) {
+            if (!requireBuildingEditPermission()) return;
+            if (!buildingKey || !allBuildings[buildingKey]) {
+                showToast("Bu kayıt için bina kaydı bulunamadı.", true);
+                return;
+            }
+            if (!sharedMap) {
+                initAndRenderDailyMap(false);
+            }
+
+            setDailyViewMode("map");
+            pickingBuildingKey = buildingKey;
+            pickedCoords = null;
+            if (pickMarker && sharedMap) {
+                sharedMap.removeLayer(pickMarker);
+                pickMarker = null;
+            }
+
+            const bName = cleanStr(allBuildings[buildingKey].isim) || buildingKey;
+            document.getElementById("mapPickTargetName").textContent = bName;
+            document.getElementById("mapPickCoordsPreview").textContent = "Haritada bir noktaya dokunun";
+            document.getElementById("btnSavePickedLocation").disabled = true;
+            document.getElementById("mapPickBanner").classList.remove("hidden");
+
+            sharedMap.getContainer().style.cursor = "crosshair";
+            setTimeout(() => sharedMap.invalidateSize(), 120);
+            showToast(`${bName} için haritada konum seçin.`);
+        }
+
+        function setPickedCoordinatePoint(lat, lng, shouldPan = false) {
+            if (!sharedMap || !pickingBuildingKey) return;
+            const fixedLat = Number(lat.toFixed(6));
+            const fixedLng = Number(lng.toFixed(6));
+            pickedCoords = { lat: fixedLat, lng: fixedLng };
+
+            if (!pickMarker) {
+                pickMarker = L.marker([fixedLat, fixedLng], { draggable: true }).addTo(sharedMap);
+                pickMarker.on("dragend", () => {
+                    const pos = pickMarker.getLatLng();
+                    setPickedCoordinatePoint(pos.lat, pos.lng, false);
+                });
+            } else {
+                pickMarker.setLatLng([fixedLat, fixedLng]);
+            }
+
+            if (shouldPan) {
+                sharedMap.setView([fixedLat, fixedLng], 16, { animate: true });
+            }
+
+            document.getElementById("mapPickCoordsPreview").textContent = `${fixedLat} , ${fixedLng}`;
+            document.getElementById("btnSavePickedLocation").disabled = false;
+        }
+
+        function handleMapClickForLocationPick(e) {
+            if (!pickingBuildingKey) return;
+            setPickedCoordinatePoint(e.latlng.lat, e.latlng.lng, false);
+        }
+
+        function cancelMapLocationPick() {
+            pickingBuildingKey = null;
+            pickedCoords = null;
+            if (pickMarker && sharedMap) {
+                sharedMap.removeLayer(pickMarker);
+                pickMarker = null;
+            }
+            if (sharedMap) {
+                sharedMap.getContainer().style.cursor = "";
+            }
+            document.getElementById("mapPickBanner").classList.add("hidden");
+            document.getElementById("btnSavePickedLocation").disabled = true;
+        }
+
+        async function confirmPickedMapLocation() {
+            if (!requireBuildingEditPermission()) return;
+            if (!pickingBuildingKey || !pickedCoords) return;
+
+            const bKey = pickingBuildingKey;
+            const konumStr = `${pickedCoords.lat} , ${pickedCoords.lng}`;
+            const saveBtn = document.getElementById("btnSavePickedLocation");
+            saveBtn.disabled = true;
+            saveBtn.textContent = "Kaydediliyor...";
+
+            try {
+                const payload = { konum: encodeStr(konumStr) };
+                const res = await fetch(`${DB_URL}/${encodeURIComponent(bKey)}.json`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error("Konum Firebase'e kaydedilemedi.");
+
+                allBuildings[bKey].konum = payload.konum;
+                if (selectedKey === bKey) {
+                    const editKonum = document.getElementById("edit_konum");
+                    if (editKonum) editKonum.value = konumStr;
+                }
+                cancelMapLocationPick();
+                renderDailyMap();
+                showToast("Haritadan çekilen konum kaydedildi!");
+            } catch (err) {
+                showToast("Hata: " + err.message, true);
+                saveBtn.disabled = false;
+                saveBtn.textContent = "Konumu Kaydet";
+            }
+        }
+
+        function editBuildingFromMap(buildingKey) {
+            if (!buildingKey || !allBuildings[buildingKey]) {
+                showToast("Düzenlenecek bina kaydı bulunamadı.", true);
+                return;
+            }
+            selectBuilding(buildingKey);
+            switchTab("info");
+            if (!canEditBuildings()) {
+                showToast("Bina düzenleme yetkiniz bulunmuyor.", true);
+            }
+        }
+
+        function renderDailyMap() {
+            if (!sharedMap || !sharedMapLayerGroup) return;
+
+            sharedMapLayerGroup.clearLayers();
+            mapMarkersByIndex = [];
+
+            const isoDate = document.getElementById("dailyMapDateInput").value || getLocalTodayIsoDate();
+            updateDailyDateHeaderDisplay(isoDate);
+            const dateKey = toDateKeyFromInput(isoDate);
+            const dayRecords = sourceInspectionsByDate[dateKey] || {};
+            const sidebarEl = document.getElementById("dailyMapSidebarList");
+            const statsEl = document.getElementById("dailyMapStats");
+
+            const recordKeys = Object.keys(dayRecords);
+            if (recordKeys.length === 0) {
+                if (statsEl) statsEl.textContent = "0 Konum";
+                sidebarEl.innerHTML = `<div class="p-6 text-center text-slate-400 text-sm">${dateKey.replaceAll("-",".")} tarihinde muayene kaydı yok.</div>`;
+                return;
+            }
+
+            const boundsPoints = [];
+            const routeLinePoints = [];
+            let locatedCount = 0;
+            let pinCounter = 0;
+
+            const cardsHtml = recordKeys.map((recKey, idx) => {
+                const rec = dayRecords[recKey] || {};
+                const kimlikNo = cleanStr(rec.kimlikNo || rec.kimlikno || recKey);
+                const binaAdiKaynak = cleanStr(rec.binaAdi);
+                const firma = cleanStr(rec.muayeneFirmasi);
+                const tip = cleanStr(rec.muayeneTipi);
+                const adresKaynak = cleanStr(rec.adres);
+
+                const matchedBuilding = findBuildingByKimlikOrName(kimlikNo, binaAdiKaynak);
+                const targetName = matchedBuilding ? (cleanStr(matchedBuilding.data.isim) || matchedBuilding.key) : (binaAdiKaynak || kimlikNo);
+                const coords = matchedBuilding ? parseCoordinates(matchedBuilding.data.konum) : null;
+                const displayKimlik = matchedBuilding
+                    ? (cleanStr(matchedBuilding.data.kimlikno) || cleanStr(matchedBuilding.data.kimliknumarası) || kimlikNo)
+                    : kimlikNo;
+
+                if (coords) {
+                    locatedCount++;
+                    pinCounter++;
+                    const currentPinNumber = pinCounter;
+
+                    let firmaPinClass = "";
+                    const fNorm = firma.toLocaleUpperCase("tr-TR");
+                    if (fNorm.includes("SNC")) firmaPinClass = "pin-snc";
+                    else if (fNorm.includes("MMO")) firmaPinClass = "pin-mmo";
+                    else if (fNorm.includes("TSE")) firmaPinClass = "pin-tse";
+
+                    const markerIcon = L.divIcon({
+                        className: "",
+                        html: `<div class="numbered-pin ${firmaPinClass}" style="width:30px;height:30px;">${currentPinNumber}</div>`,
+                        iconSize: [30, 30],
+                        iconAnchor: [15, 15]
+                    });
+
+                    const marker = L.marker([coords.lat, coords.lng], { icon: markerIcon })
+                        .addTo(sharedMapLayerGroup)
+                        .bindPopup(`
+                            <div style="min-width:210px">
+                                <div style="font-weight:700;font-size:14px;margin-bottom:4px;">#${currentPinNumber} — ${targetName}</div>
+                                <div style="font-size:12px;color:#475569;margin-bottom:2px;"><b>Tanımlama:</b> ${displayKimlik || "-"}</div>
+                                <div style="font-size:12px;color:#475569;margin-bottom:4px;"><b>Firma:</b> ${firma || "-"} ${tip ? `(${tip})` : ""}</div>
+                                <div style="font-size:11px;color:#64748b;margin-bottom:8px;">${adresKaynak || cleanStr(matchedBuilding?.data?.adres) || ""}</div>
+                                <div style="display:flex;gap:6px;">
+                                    <a href="https://www.google.com/maps?q=${coords.lat},${coords.lng}" target="_blank" style="background:#0ea5e9;color:#fff;text-decoration:none;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:600;">Yol Tarifi</a>
+                                    ${matchedBuilding ? `<button onclick="focusBuildingFromMap('${matchedBuilding.key.replace(/'/g, "\\'")}')" style="background:#2563eb;color:#fff;border:none;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">Binayı Aç</button>` : ""}
+                                </div>
+                            </div>
+                        `);
+
+                    mapMarkersByIndex[idx] = { marker, coords };
+                    boundsPoints.push([coords.lat, coords.lng]);
+                    routeLinePoints.push([coords.lat, coords.lng]);
+
+                    return `
+                        <div onclick="focusMapPin(${idx})" class="p-3.5 rounded-xl bg-white border border-slate-200 active:bg-sky-50 flex items-center justify-between gap-2 shadow-2xs">
+                            <div class="min-w-0">
+                                <div class="font-bold text-sm text-slate-800 truncate">
+                                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] font-bold mr-1.5">${currentPinNumber}</span>
+                                    ${targetName}
+                                </div>
+                                <div class="text-xs text-slate-500 mt-0.5 truncate">${firma || "Firma yok"} • Tanımlama: ${displayKimlik || "-"}</div>
+                            </div>
+                            <a href="https://www.google.com/maps?q=${coords.lat},${coords.lng}" target="_blank" onclick="event.stopPropagation()" class="w-9 h-9 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0" title="Konuma Git">
+                                <i class="fa-solid fa-location-dot"></i>
+                            </a>
+                        </div>
+                    `;
+                } else {
+                    const effectiveAddr = adresKaynak || cleanStr(matchedBuilding?.data?.adres) || "";
+                    const safeBKey = matchedBuilding ? matchedBuilding.key.replace(/'/g, "\\'") : "";
+                    const safeSourceName = (binaAdiKaynak || targetName).replace(/'/g, "\\'");
+                    const safeKimlik = (kimlikNo || "").replace(/'/g, "\\'");
+                    const safeAddr = (effectiveAddr || "").replace(/'/g, "\\'").replace(/\r?\n/g, " ");
+
+                    return `
+                        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="font-bold text-sm text-amber-950 truncate">${targetName}</div>
+                                    <div class="text-xs text-amber-800 mt-0.5 truncate">Tanımlama: ${displayKimlik || "-"}${effectiveAddr ? ` • ${effectiveAddr}` : ""}</div>
+                                </div>
+                                <span class="text-[11px] font-bold text-amber-900 bg-amber-200/80 px-2 py-0.5 rounded-lg shrink-0">
+                                    ${matchedBuilding ? "Konum Yok" : "Kayıt Yok"}
+                                </span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                ${!matchedBuilding ? `
+                                    <button type="button" onclick="openMatchBuildingModal('${safeSourceName}', '${safeKimlik}', '${safeAddr}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 active:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1">
+                                        <i class="fa-solid fa-wand-magic-sparkles"></i> Benzer Bina Seç
+                                    </button>
+                                ` : `
+                                    <button type="button" onclick="startPickingLocationOnMap('${safeBKey}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 active:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1">
+                                        <i class="fa-solid fa-map-pin"></i> Haritadan Çek
+                                    </button>
+                                    <button type="button" onclick="editBuildingFromMap('${safeBKey}')" class="px-2.5 py-1.5 rounded-lg bg-white active:bg-slate-100 text-slate-800 border border-amber-300 text-xs font-bold flex items-center gap-1">
+                                        <i class="fa-solid fa-pen"></i> Bilgileri Değiştir
+                                    </button>
+                                `}
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+
+            if (routeLinePoints.length > 1) {
+                L.polyline(routeLinePoints, {
+                    color: "#38bdf8",
+                    weight: 3,
+                    opacity: 0.75,
+                    dashArray: "6, 6"
+                }).addTo(sharedMapLayerGroup);
+            }
+
+            if (boundsPoints.length > 0 && dailyViewMode === "map") {
+                sharedMap.fitBounds(boundsPoints, { padding: [35, 35], maxZoom: 17 });
+            }
+
+            if (statsEl) statsEl.textContent = `${locatedCount}/${recordKeys.length} Konum`;
+            sidebarEl.innerHTML = cardsHtml.join("");
+        }
+
+        function focusMapPin(idx) {
+            const entry = mapMarkersByIndex[idx];
+            if (!entry || !sharedMap) return;
+            setDailyViewMode("map");
+            setTimeout(() => {
+                sharedMap.invalidateSize();
+                sharedMap.setView([entry.coords.lat, entry.coords.lng], 17, { animate: true });
+                entry.marker.openPopup();
+            }, 130);
+        }
+
+        function focusBuildingFromMap(buildingKey) {
+            if (allBuildings[buildingKey]) {
+                selectBuilding(buildingKey);
+                switchTab("info");
+            }
+        }
+
+        function mapInspectionType(rawType) {
+            const t = cleanStr(rawType).toLocaleUpperCase("tr-TR");
+            if (t.includes("TESCİL") && t.includes("TAKİP")) return "TESCİL TAKİP";
+            if (t.includes("TESCİL") || t === "TSCL") return "TESCİL";
+            if (t.includes("TAKİP") || t === "TK") return "TAKİP";
+            return "PERİYODİK";
+        }
+
+        function parseSourceDateParts(dateKey) {
+            const clean = cleanStr(dateKey).replace(/\//g, "-").replace(/\./g, "-");
+            const parts = clean.split("-");
+            if (parts.length !== 3) return null;
+            const day = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10);
+            const year = parseInt(parts[2], 10);
+            if (!day || !month || !year) return null;
+            return {
+                day, month, year,
+                formattedDate: `${String(day).padStart(2, "0")}.${String(month).padStart(2, "0")}.${year}`
+            };
+        }
+
+        function findBuildingKeyByKimlikNo(kimlikNo) {
+            const matched = findBuildingByKimlikOrName(kimlikNo, "");
+            return matched ? matched.key : null;
+        }
+
+        function parseInspectionExtras(item) {
+            if (!Array.isArray(item)) {
+                return {
+                    aramaVar: false,
+                    aramaNot: "",
+                    anlasmaVar: false,
+                    anlasmaNot: "",
+                    anlasmaRenk: ""
+                };
+            }
+
+            if (item[14] && typeof item[14] === "object") {
+                return {
+                    aramaVar: Boolean(item[13] ?? item[14].aramaVar),
+                    aramaNot: cleanStr(item[12] || item[14].aramaNot),
+                    anlasmaVar: Boolean(item[11] ?? item[14].anlasmaVar),
+                    anlasmaNot: cleanStr(item[14].anlasmaNot),
+                    anlasmaRenk: cleanStr(item[8] || item[14].anlasmaRenk).toUpperCase()
+                };
+            }
+
+            const aramaVar = Boolean(item[11]);
+            const aramaNot = cleanStr(item[12]);
+            const anlasmaVar = Boolean(item[13]);
+            const anlasmaNot = cleanStr(item[14]);
+            const renkRaw = cleanStr(item[8]).toUpperCase();
+            const anlasmaRenk = (renkRaw === "YEŞİL" || renkRaw === "MAVİ") ? renkRaw : "";
+
+            return {
+                aramaVar: aramaVar || Boolean(aramaNot),
+                aramaNot,
+                anlasmaVar: anlasmaVar || Boolean(anlasmaNot),
+                anlasmaNot,
+                anlasmaRenk
+            };
+        }
+
+        async function openTransferModal() {
+            if (!requireAdmin()) return;
+            pushAppHistoryState("transferModal");
+            const modal = document.getElementById("transferModal");
+            const previewList = document.getElementById("transferPreviewList");
+            const confirmBtn = document.getElementById("btnConfirmTransfer");
+            const progressText = document.getElementById("transferProgressText");
+
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            confirmBtn.disabled = true;
+            progressText.textContent = "";
+            pendingTransferPlan = [];
+
+            previewList.innerHTML = `<div class="p-6 text-center text-slate-400"><i class="fa-solid fa-circle-notch fa-spin text-2xl mb-2"></i><div>Kayıtlar tanımlama/kimlikno ile eşleştiriliyor...</div></div>`;
+
+            try {
+                const sourceData = await ensureSourceInspectionsLoaded(true);
+
+                let totalCount = 0;
+                let newCount = 0;
+                let dupCount = 0;
+                let unmatchedCount = 0;
+
+                const tempListsByBuilding = {};
+                Object.keys(allBuildings).forEach(bKey => {
+                    tempListsByBuilding[bKey] = parseList(allBuildings[bKey].muayenelistesi).map(r => Array.isArray(r) ? [...r] : r);
+                });
+
+                const itemsToTransfer = [];
+
+                Object.keys(sourceData).forEach(dateKey => {
+                    const dateParts = parseSourceDateParts(dateKey);
+                    const dayRecords = sourceData[dateKey];
+                    if (!dateParts || !dayRecords || typeof dayRecords !== "object") return;
+
+                    Object.keys(dayRecords).forEach(recKey => {
+                        const rec = dayRecords[recKey];
+                        if (!rec || typeof rec !== "object") return;
+                        totalCount++;
+
+                        const kimlikNo = cleanStr(rec.kimlikNo || rec.kimlikno || recKey);
+                        const binaAdiKaynak = cleanStr(rec.binaAdi);
+                        const firma = cleanStr(rec.muayeneFirmasi);
+                        const tur = mapInspectionType(rec.muayeneTipi);
+                        const adres = cleanStr(rec.adres);
+                        const notlar = [
+                            firma ? `Muayene Kuruluşu: ${firma}` : "",
+                            adres ? `Adres: ${adres}` : "",
+                            cleanStr(rec.aciklama || rec.notlar)
+                        ].filter(Boolean).join("\n");
+
+                        const matchedBuildingKey = findBuildingKeyByKimlikNo(kimlikNo);
+
+                        if (!matchedBuildingKey) {
+                            unmatchedCount++;
+                            itemsToTransfer.push({ status: "unmatched", date: dateParts.formattedDate, kimlikNo, binaAdi: binaAdiKaynak, tur, firma });
+                            return;
+                        }
+
+                        const existingList = tempListsByBuilding[matchedBuildingKey];
+                        const isDuplicate = existingList.some(existingRow => {
+                            if (!Array.isArray(existingRow)) return false;
+                            const exDate = cleanStr(existingRow[0]);
+                            const exType = mapInspectionType(existingRow[2]);
+                            const exNotes = cleanStr(existingRow[3]);
+                            return exDate === dateParts.formattedDate && exType === tur && (!firma || exNotes.includes(firma));
+                        });
+
+                        if (isDuplicate) {
+                            dupCount++;
+                            itemsToTransfer.push({ status: "duplicate", date: dateParts.formattedDate, kimlikNo, binaAdi: cleanStr(allBuildings[matchedBuildingKey].isim) || matchedBuildingKey, tur, firma });
+                            return;
+                        }
+
+                        const now = new Date();
+                        const timestamp = `${String(now.getDate()).padStart(2,"0")}/${String(now.getMonth()+1).padStart(2,"0")}/${now.getFullYear()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,"0")}:${String(now.getSeconds()).padStart(2,"0")} `;
+                        const targetBuildingName = cleanStr(allBuildings[matchedBuildingKey].isim) || matchedBuildingKey;
+
+                        const newRecord = [
+                            dateParts.formattedDate,
+                            cleanStr(rec.etiket).toUpperCase(),
+                            tur,
+                            notlar,
+                            dateParts.day,
+                            dateParts.month,
+                            dateParts.year,
+                            "0",
+                            "",
+                            timestamp,
+                            targetBuildingName,
+                            false,
+                            "",
+                            false,
+                            ""
+                        ];
+
+                        existingList.push(newRecord);
+                        newCount++;
+                        itemsToTransfer.push({
+                            status: "new", buildingKey: matchedBuildingKey, date: dateParts.formattedDate,
+                            kimlikNo, binaAdi: targetBuildingName, tur, firma, record: newRecord
+                        });
+                    });
+                });
+
+                pendingTransferPlan = itemsToTransfer.filter(i => i.status === "new");
+
+                document.getElementById("statSourceTotal").textContent = totalCount;
+                document.getElementById("statMatchedNew").textContent = newCount;
+                document.getElementById("statDuplicate").textContent = dupCount;
+                document.getElementById("statUnmatched").textContent = unmatchedCount;
+
+                previewList.innerHTML = itemsToTransfer.length === 0
+                    ? `<div class="p-6 text-center text-slate-400">Kaynakta muayene kaydı bulunamadı.</div>`
+                    : itemsToTransfer.slice(0, 120).map(item => {
+                        const badge = item.status === "new"
+                            ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold shrink-0">Yeni</span>`
+                            : item.status === "duplicate"
+                                ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold shrink-0">Mevcut</span>`
+                                : `<span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-semibold shrink-0">Yok</span>`;
+                        return `
+                            <div class="p-2.5 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="font-bold text-slate-800 truncate">${item.date} • ${item.binaAdi || "-"}</div>
+                                    <div class="text-slate-500 truncate">Tanımlama: ${item.kimlikNo || "-"} • ${item.tur}</div>
+                                </div>
+                                ${badge}
+                            </div>
+                        `;
+                    }).join("");
+
+                confirmBtn.disabled = pendingTransferPlan.length === 0;
+                if (pendingTransferPlan.length === 0) progressText.textContent = "Aktarılacak yeni kayıt yok.";
+            } catch (err) {
+                previewList.innerHTML = `<div class="p-6 text-center text-red-600">Hata: ${err.message}</div>`;
+            }
+        }
+
+        function closeTransferModal() {
+            document.getElementById("transferModal").classList.add("hidden");
+            document.getElementById("transferModal").classList.remove("flex");
+        }
+
+        async function executeTransfer() {
+            if (!requireAdmin()) return;
+            if (!pendingTransferPlan.length) return;
+            const confirmBtn = document.getElementById("btnConfirmTransfer");
+            const progressText = document.getElementById("transferProgressText");
+            confirmBtn.disabled = true;
+
+            const groupedByBuilding = {};
+            pendingTransferPlan.forEach(entry => {
+                if (!groupedByBuilding[entry.buildingKey]) groupedByBuilding[entry.buildingKey] = [];
+                groupedByBuilding[entry.buildingKey].push(entry.record);
+            });
+
+            const buildingKeys = Object.keys(groupedByBuilding);
+            for (let i = 0; i < buildingKeys.length; i++) {
+                const bKey = buildingKeys[i];
+                progressText.textContent = `Güncelleniyor (${i + 1}/${buildingKeys.length})...`;
+                const currentList = parseList(allBuildings[bKey].muayenelistesi);
+                const updatedList = [...currentList, ...groupedByBuilding[bKey]];
+                const updatedDates = updatedList.map(r => r[0]);
+                const payload = { muayenelistesi: JSON.stringify(updatedList), raportarihlistesi: JSON.stringify(updatedDates) };
+
+                const res = await fetch(`${DB_URL}/${encodeURIComponent(bKey)}.json`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    allBuildings[bKey].muayenelistesi = payload.muayenelistesi;
+                    allBuildings[bKey].raportarihlistesi = payload.raportarihlistesi;
+                }
+            }
+
+            progressText.textContent = "Aktarım tamamlandı!";
+            filterBuildings();
+            if (selectedKey && allBuildings[selectedKey]) selectBuilding(selectedKey);
+            showToast(`${pendingTransferPlan.length} muayene kaydı aktarıldı!`);
+            setTimeout(closeTransferModal, 900);
+        }
+
+        async function fetchBuildings() {
+            const statusEl = document.getElementById('connectionStatus');
+            statusEl.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
+            statusEl.className = 'text-[11px] px-2 py-1 rounded-full bg-slate-800 text-amber-400 flex items-center gap-1';
+
+            try {
+                const res = await fetch(`${DB_URL}.json`);
+                if (!res.ok) throw new Error("Firebase bağlantı hatası");
+                allBuildings = (await res.json()) || {};
+                populateRegions();
+                filterBuildings();
+                if (selectedKey && allBuildings[selectedKey]) selectBuilding(selectedKey);
+                statusEl.innerHTML = '<i class="fa-solid fa-circle text-emerald-400 text-[8px]"></i> ' + Object.keys(allBuildings).length + ' Bina';
+                statusEl.className = 'text-[11px] px-2 py-1 rounded-full bg-slate-800 text-emerald-400 flex items-center gap-1';
+            } catch (err) {
+                statusEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Hata';
+                statusEl.className = 'text-[11px] px-2 py-1 rounded-full bg-red-900 text-red-200 flex items-center gap-1';
+                showToast("Veriler çekilemedi: " + err.message, true);
+            }
+        }
+
+        function getSortedRegionsList() {
+            const regions = new Set();
+            Object.values(allBuildings).forEach(b => {
+                const r = cleanStr(b.bölge).trim();
+                if (r) regions.add(r);
+            });
+            return Array.from(regions).sort((a, b) => a.localeCompare(b, 'tr'));
+        }
+
+        function populateRegions() {
+            const sortedRegions = getSortedRegionsList();
+
+            const select = document.getElementById('regionFilter');
+            const currentVal = select.value;
+            select.innerHTML = '<option value="">Tüm Bölgeler</option>';
+            sortedRegions.forEach(r => {
+                select.innerHTML += `<option value="${r}">${r}</option>`;
+            });
+            select.value = currentVal;
+
+            const editSelect = document.getElementById('edit_bölge_select');
+            if (editSelect) {
+                const currentEditVal = cleanStr(document.getElementById('edit_bölge')?.value);
+                editSelect.innerHTML = '<option value="">-- Bölge Seçin --</option>';
+                sortedRegions.forEach(r => {
+                    editSelect.innerHTML += `<option value="${r}">${r}</option>`;
+                });
+                editSelect.innerHTML += '<option value="__CUSTOM__">+ Bölge Yoksa Aşağıya Yaz</option>';
+                syncRegionSelectWithValue(currentEditVal);
+            }
+        }
+
+        function syncRegionSelectWithValue(regionVal) {
+            const editSelect = document.getElementById('edit_bölge_select');
+            if (!editSelect) return;
+            const cleanR = cleanStr(regionVal).trim();
+            if (!cleanR) {
+                editSelect.value = "";
+                return;
+            }
+            const matchingOption = Array.from(editSelect.options).find(
+                opt => opt.value && opt.value !== "__CUSTOM__" && opt.value.toLocaleUpperCase("tr-TR") === cleanR.toLocaleUpperCase("tr-TR")
+            );
+            editSelect.value = matchingOption ? matchingOption.value : "__CUSTOM__";
+        }
+
+        function handleRegionSelectChange() {
+            const editSelect = document.getElementById('edit_bölge_select');
+            const editInput = document.getElementById('edit_bölge');
+            if (!editSelect || !editInput) return;
+
+            if (editSelect.value === "__CUSTOM__") {
+                editInput.focus();
+            } else if (editSelect.value) {
+                editInput.value = editSelect.value;
+            } else {
+                editInput.value = "";
+            }
+        }
+
+        function syncRegionSelectFromInput() {
+            const editInput = document.getElementById('edit_bölge');
+            if (!editInput) return;
+            syncRegionSelectWithValue(editInput.value);
+        }
+
+        function getLastTag(building) {
+            const list = parseList(building.muayenelistesi);
+            for (let i = list.length - 1; i >= 0; i--) {
+                if (list[i] && list[i][1]) return String(list[i][1]).toUpperCase();
+            }
+            return "";
+        }
+
+        function filterBuildings() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const region = document.getElementById('regionFilter').value;
+            const tag = document.getElementById('tagFilter').value;
+            const listEl = document.getElementById('buildingList');
+            listEl.innerHTML = "";
+
+            const keys = Object.keys(allBuildings).sort((a, b) => a.localeCompare(b, 'tr'));
+            let count = 0;
+
+            keys.forEach(key => {
+                const b = allBuildings[key];
+                const name = cleanStr(b.isim) || key;
+                const bRegion = cleanStr(b.bölge).trim();
+                const manager = cleanStr(b.yönetici);
+                const address = cleanStr(b.adres);
+                const idNo = cleanStr(b.kimlikno) + " " + cleanStr(b.kimliknumarası);
+                const lastTag = getLastTag(b);
+
+                if (region && bRegion !== region) return;
+                if (tag && lastTag !== tag) return;
+                if (query && !(`${name} ${manager} ${address} ${idNo} ${bRegion}`.toLowerCase().includes(query))) return;
+
+                count++;
+                const isSelected = selectedKey === key;
+                const tagClass = lastTag ? `etiket-${lastTag}` : 'etiket-BOS';
+
+                const item = document.createElement('div');
+                item.className = `px-4 py-3.5 cursor-pointer active:bg-blue-50 transition ${isSelected ? 'bg-blue-50 border-l-4 border-blue-600' : ''}`;
+                item.onclick = () => selectBuilding(key);
+                item.innerHTML = `
+                    <div class="flex justify-between items-start gap-2">
+                        <h4 class="font-semibold text-[15px] text-slate-900 leading-snug">${name}</h4>
+                        ${lastTag ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded ${tagClass} shrink-0">${lastTag}</span>` : ''}
+                    </div>
+                    <div class="flex items-center justify-between mt-1.5 text-xs text-slate-500">
+                        <span class="font-mono"><i class="fa-solid fa-id-card text-slate-400 mr-1"></i>${cleanStr(b.kimlikno) || 'Tanımlama Yok'}</span>
+                        <span class="truncate max-w-[160px]">${bRegion || manager}</span>
+                    </div>
+                `;
+                listEl.appendChild(item);
+            });
+
+            document.getElementById('totalCount').innerText = `${count} bina listeleniyor`;
+        }
+
+        function selectBuilding(key) {
+            const wasSelected = Boolean(selectedKey);
+            selectedKey = key;
+            if (!wasSelected) pushAppHistoryState("buildingDetail");
+            filterBuildings();
+
+            const b = allBuildings[key];
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('detailContent').classList.remove('hidden');
+
+            const name = cleanStr(b.isim) || key;
+            const region = cleanStr(b.bölge) || "Bölge Belirtilmemiş";
+            const address = cleanStr(b.adres) || "Adres girilmemiş";
+            const kimlikNo = cleanStr(b.kimlikno) || "-";
+            const manager = cleanStr(b.yönetici) || "-";
+            const phone = cleanStr(b.telefon);
+            const description = cleanStr(b.açıklama) || "-";
+            const lastTag = getLastTag(b);
+
+            document.getElementById('viewTitle').innerText = name;
+            document.getElementById('viewKimlikBadge').innerText = `Tanımlama: ${kimlikNo}`;
+            document.getElementById('viewRegionBadge').innerText = region;
+            document.getElementById('viewSubtitle').innerText = address;
+            document.getElementById('viewManagerName').innerText = manager;
+            document.getElementById('viewManagerPhone').innerText = phone || "-";
+            document.getElementById('viewDescriptionText').innerText = description;
+
+            const tagBadge = document.getElementById('viewLastTagBadge');
+            if (lastTag) {
+                tagBadge.innerText = lastTag + " ETİKET";
+                tagBadge.className = `px-2.5 py-1 rounded-lg text-sm font-extrabold etiket-${lastTag}`;
+                tagBadge.classList.remove('hidden');
+            } else {
+                tagBadge.classList.add('hidden');
+            }
+
+            const coords = parseCoordinates(b.konum);
+            const mapBtn = document.getElementById('mapLinkBtn');
+            if (coords) {
+                mapBtn.href = `https://www.google.com/maps?q=${coords.lat},${coords.lng}`;
+                mapBtn.classList.remove('hidden');
+            } else {
+                mapBtn.classList.add('hidden');
+            }
+
+            const callBtn = document.getElementById('callManagerBtn');
+            if (phone) {
+                callBtn.href = `tel:${phone.replace(/\s+/g, "")}`;
+                callBtn.classList.remove('hidden');
+            } else {
+                callBtn.classList.add('hidden');
+            }
+
+            const fields = ['isim', 'bölge', 'kimlikno', 'kimliknumarası', 'yönetici', 'telefon', 'vergi_no', 'email', 'konum', 'ücret', 'borç', 'adres', 'açıklama'];
+            fields.forEach(f => {
+                const el = document.getElementById(`edit_${f}`);
+                if (el) el.value = cleanStr(b[f]);
+            });
+            if (!document.getElementById('edit_isim').value) document.getElementById('edit_isim').value = key;
+            syncRegionSelectWithValue(document.getElementById('edit_bölge').value);
+
+            applyRolePermissions();
+            renderInspections(b);
+            switchMobileScreen("buildings");
+        }
+
+        function renderInspections(building) {
+            const list = parseList(building.muayenelistesi);
+            const allowEdit = canEditBuildings();
+            document.getElementById('inspectionCountBadge').innerText = list.length;
+            const container = document.getElementById('inspectionListContainer');
+            container.innerHTML = "";
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm"><i class="fa-regular fa-folder-open text-3xl mb-2"></i><p>Kayıtlı muayene bulunamadı.</p></div>`;
+                return;
+            }
+
+            [...list].map((item, originalIndex) => ({ item, originalIndex })).reverse().forEach(({ item, originalIndex }) => {
+                if (!Array.isArray(item)) return;
+                const tarih = item[0] || "-";
+                const etiket = (item[1] || "").toUpperCase();
+                const tur = item[2] || "PERİYODİK";
+                const notlar = item[3] || "";
+                const ucret = cleanStr(item[7]) || "0";
+                const extra = parseInspectionExtras(item);
+                const renk = extra.anlasmaRenk || cleanStr(item[8]).toUpperCase();
+                const tagClass = etiket ? `etiket-${etiket}` : 'etiket-BOS';
+
+                const renkBadge = renk
+                    ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold etiket-${renk}">ANLAŞMA: ${renk}</span>`
+                    : "";
+                const ucretBadge = (ucret && ucret !== "0")
+                    ? `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">${ucret} ₺</span>`
+                    : "";
+
+                const aramaHtml = (extra.aramaVar || extra.aramaNot)
+                    ? `<div class="text-xs bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700">
+                        <b class="text-slate-900"><i class="fa-solid fa-phone-volume mr-1 text-blue-600"></i>Arama:</b> ${extra.aramaNot || (extra.aramaVar ? "Arandı" : "")}
+                       </div>`
+                    : "";
+
+                const anlasmaHtml = (extra.anlasmaVar || extra.anlasmaNot)
+                    ? `<div class="text-xs bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 text-emerald-900 flex items-center justify-between gap-2">
+                        <div>
+                            <b><i class="fa-solid fa-handshake mr-1 text-emerald-600"></i>Anlaşma:</b> ${extra.anlasmaNot || "Anlaşıldı"}
+                        </div>
+                        <button type="button" onclick="openWhatsAppForAgreement('${selectedKey.replace(/'/g, "\\'")}', '${ucret.replace(/'/g, "\\'")}', '${renk.replace(/'/g, "\\'")}', '${extra.anlasmaNot.replace(/'/g, "\\'")}') " class="px-2.5 py-1 rounded-lg bg-emerald-600 active:bg-emerald-700 text-white text-[11px] font-bold shrink-0 flex items-center gap-1">
+                            <i class="fa-brands fa-whatsapp"></i> Gönder
+                        </button>
+                       </div>`
+                    : "";
+
+                const actionsHtml = allowEdit ? `
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="editInspection(${originalIndex})" class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-pen text-xs"></i></button>
+                        <button onclick="deleteInspection(${originalIndex})" class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center"><i class="fa-solid fa-trash text-xs"></i></button>
+                    </div>
+                ` : "";
+
+                const card = document.createElement('div');
+                card.className = "border border-slate-200 rounded-xl p-3.5 bg-slate-50/60 space-y-2.5";
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="font-bold text-slate-800 text-sm">${tarih}</span>
+                            <span class="px-2 py-0.5 rounded text-[11px] font-bold ${tagClass}">${etiket || 'ETİKETSİZ'}</span>
+                            <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-200 text-slate-700">${tur}</span>
+                            ${ucretBadge}
+                            ${renkBadge}
+                        </div>
+                        ${actionsHtml}
+                    </div>
+                    ${aramaHtml}
+                    ${anlasmaHtml}
+                    ${notlar ? `<pre class="whitespace-pre-wrap font-sans text-xs text-slate-700 bg-white p-2.5 rounded-lg border border-slate-200">${notlar}</pre>` : '<p class="text-xs italic text-slate-400">Not girilmemiş.</p>'}
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        async function saveBuildingInfo(e) {
+            e.preventDefault();
+            if (!requireBuildingEditPermission()) return;
+            if (!selectedKey) return;
+            const btn = document.getElementById('saveBuildingBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Kaydediliyor...';
+
+            const fields = ['isim', 'bölge', 'kimlikno', 'kimliknumarası', 'yönetici', 'telefon', 'vergi_no', 'email', 'konum', 'ücret', 'borç', 'adres', 'açıklama'];
+            const payload = {};
+            fields.forEach(f => payload[f] = encodeStr(document.getElementById(`edit_${f}`).value));
+
+            try {
+                const res = await fetch(`${DB_URL}/${encodeURIComponent(selectedKey)}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error("Kayıt başarısız");
+                Object.assign(allBuildings[selectedKey], payload);
+                populateRegions();
+                selectBuilding(selectedKey);
+                showToast("Bina bilgileri güncellendi!");
+            } catch (err) {
+                showToast("Hata: " + err.message, true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Değişiklikleri Kaydet';
+            }
+        }
+
+        function openInspectionModal() {
+            if (!requireBuildingEditPermission()) return;
+            pushAppHistoryState("inspectionModal");
+            document.getElementById('inspModalTitle').innerText = "Yeni Muayene Kaydı";
+            document.getElementById('insp_edit_index').value = "-1";
+            document.getElementById('insp_date').valueAsDate = new Date();
+            document.getElementById('insp_etiket').value = "KIRMIZI";
+            document.getElementById('insp_tur').value = "PERİYODİK";
+            document.getElementById('insp_ucret').value = "0";
+            document.getElementById('insp_hedef_etiket').value = "";
+            updateAgreementColorButtons();
+            document.getElementById('insp_arama_var').checked = false;
+            document.getElementById('insp_arama_not').value = "";
+            document.getElementById('insp_anlasma_var').checked = false;
+            document.getElementById('insp_anlasma_not').value = "";
+            document.getElementById('insp_notlar').value = "";
+            document.getElementById('inspectionModal').classList.remove('hidden');
+            document.getElementById('inspectionModal').classList.add('flex');
+        }
+
+        function editInspection(index) {
+            if (!requireBuildingEditPermission()) return;
+            pushAppHistoryState("inspectionModal");
+            const list = parseList(allBuildings[selectedKey].muayenelistesi);
+            const item = list[index];
+            if (!item) return;
+
+            const extra = parseInspectionExtras(item);
+            document.getElementById('inspModalTitle').innerText = "Muayene Düzenle";
+            document.getElementById('insp_edit_index').value = index;
+            const parts = (item[0] || "").replace(/\//g, '.').split('.');
+            if (parts.length === 3) {
+                document.getElementById('insp_date').value = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+            }
+            document.getElementById('insp_etiket').value = (item[1] || "").toUpperCase();
+            document.getElementById('insp_tur').value = item[2] || "PERİYODİK";
+            document.getElementById('insp_ucret').value = item[7] ?? "0";
+            document.getElementById('insp_hedef_etiket').value = extra.anlasmaRenk || "";
+            updateAgreementColorButtons();
+            document.getElementById('insp_arama_var').checked = extra.aramaVar;
+            document.getElementById('insp_arama_not').value = extra.aramaNot;
+            document.getElementById('insp_anlasma_var').checked = extra.anlasmaVar;
+            document.getElementById('insp_anlasma_not').value = extra.anlasmaNot;
+            document.getElementById('insp_notlar').value = item[3] || "";
+            document.getElementById('inspectionModal').classList.remove('hidden');
+            document.getElementById('inspectionModal').classList.add('flex');
+        }
+
+        function closeInspectionModal() {
+            document.getElementById('inspectionModal').classList.add('hidden');
+            document.getElementById('inspectionModal').classList.remove('flex');
+        }
+
+        async function saveInspection(e) {
+            e.preventDefault();
+            if (!requireBuildingEditPermission()) return;
+            if (!selectedKey) return;
+
+            const editIndex = parseInt(document.getElementById('insp_edit_index').value);
+            const [year, month, day] = document.getElementById('insp_date').value.split('-');
+            const formattedDate = `${day}.${month}.${year}`;
+            const etiket = document.getElementById('insp_etiket').value;
+            const tur = document.getElementById('insp_tur').value;
+            const ucret = document.getElementById('insp_ucret').value.trim() || "0";
+            const revizyonEtiket = document.getElementById('insp_hedef_etiket').value.trim().toUpperCase();
+            const aramaChecked = document.getElementById('insp_arama_var').checked;
+            const aramaNot = document.getElementById('insp_arama_not').value.trim();
+            const anlasmaChecked = document.getElementById('insp_anlasma_var').checked;
+            const anlasmaNot = document.getElementById('insp_anlasma_not').value.trim() || (anlasmaChecked ? "Anlaşıldı" : "");
+            const notlar = document.getElementById('insp_notlar').value;
+
+            const now = new Date();
+            const timestamp = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')} `;
+            const bName = cleanStr(allBuildings[selectedKey].isim) || selectedKey;
+
+            const newRecord = [
+                formattedDate,
+                etiket,
+                tur,
+                notlar,
+                parseInt(day, 10),
+                parseInt(month, 10),
+                parseInt(year, 10),
+                ucret,
+                revizyonEtiket,
+                timestamp,
+                bName,
+                aramaChecked || Boolean(aramaNot),
+                aramaNot,
+                anlasmaChecked || Boolean(anlasmaNot),
+                anlasmaNot
+            ];
+
+            const currentList = parseList(allBuildings[selectedKey].muayenelistesi);
+            if (editIndex >= 0) currentList[editIndex] = newRecord;
+            else currentList.push(newRecord);
+
+            const dateList = currentList.map(r => Array.isArray(r) ? r[0] : "");
+            const payload = { muayenelistesi: JSON.stringify(currentList), raportarihlistesi: JSON.stringify(dateList) };
+
+            try {
+                const res = await fetch(`${DB_URL}/${encodeURIComponent(selectedKey)}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error("Muayene kaydedilemedi");
+                allBuildings[selectedKey].muayenelistesi = payload.muayenelistesi;
+                allBuildings[selectedKey].raportarihlistesi = payload.raportarihlistesi;
+                closeInspectionModal();
+                selectBuilding(selectedKey);
+                switchTab('inspections');
+                showToast("Muayene kaydedildi!");
+
+                if (newRecord[13]) {
+                    openWhatsAppForAgreement(selectedKey, ucret, revizyonEtiket, anlasmaNot);
+                }
+            } catch (err) {
+                showToast("Hata: " + err.message, true);
+            }
+        }
+
+        async function deleteSelectedBuilding() {
+            if (!requireAdmin()) return;
+            if (!selectedKey || !allBuildings[selectedKey]) {
+                showToast("Silinecek bina seçili değil.", true);
+                return;
+            }
+
+            const targetKey = selectedKey;
+            const displayName = cleanStr(allBuildings[targetKey].isim) || targetKey;
+            const confirmed = confirm(`"${displayName}" bina kaydını ve tüm muayene geçmişini kalıcı olarak silmek istiyor musunuz?`);
+            if (!confirmed) return;
+
+            const btn = document.getElementById("btnDeleteBuilding");
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Siliniyor...';
+            }
+
+            try {
+                const res = await fetch(`${DB_URL}/${encodeURIComponent(targetKey)}.json`, {
+                    method: "DELETE"
+                });
+                if (!res.ok) throw new Error("Bina kaydı silinemedi.");
+
+                delete allBuildings[targetKey];
+                selectedKey = null;
+
+                document.getElementById("detailContent").classList.add("hidden");
+                document.getElementById("emptyState").classList.remove("hidden");
+
+                populateRegions();
+                filterBuildings();
+                if (sharedMap && sharedMapLayerGroup) {
+                    renderDailyMap();
+                }
+
+                if (isMobileView()) {
+                    switchMobileScreen("buildings");
+                }
+
+                showToast(`"${displayName}" bina kaydı silindi.`);
+            } catch (err) {
+                showToast("Hata: " + err.message, true);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-trash-can"></i> Bina Kaydını Sil';
+                }
+            }
+        }
+
+        async function deleteInspection(index) {
+            if (!requireBuildingEditPermission()) return;
+            if (!confirm("Bu muayene kaydını silmek istiyor musunuz?")) return;
+            const currentList = parseList(allBuildings[selectedKey].muayenelistesi);
+            currentList.splice(index, 1);
+            const dateList = currentList.map(r => Array.isArray(r) ? r[0] : "");
+            const payload = { muayenelistesi: JSON.stringify(currentList), raportarihlistesi: JSON.stringify(dateList) };
+
+            try {
+                await fetch(`${DB_URL}/${encodeURIComponent(selectedKey)}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                allBuildings[selectedKey].muayenelistesi = payload.muayenelistesi;
+                allBuildings[selectedKey].raportarihlistesi = payload.raportarihlistesi;
+                selectBuilding(selectedKey);
+                showToast("Muayene silindi.");
+            } catch (err) {
+                showToast("Hata: " + err.message, true);
+            }
+        }
+
+        function openNewBuildingModal() {
+            if (!requireAdmin()) return;
+            pushAppHistoryState("newBuildingModal");
+            document.getElementById('newBuildingModal').classList.remove('hidden');
+            document.getElementById('newBuildingModal').classList.add('flex');
+        }
+        function closeNewBuildingModal() {
+            document.getElementById('newBuildingModal').classList.add('hidden');
+            document.getElementById('newBuildingModal').classList.remove('flex');
+        }
+
+        async function createNewBuilding(e) {
+            e.preventDefault();
+            if (!requireAdmin()) return;
+            const name = document.getElementById('new_bina_adi').value.trim().toUpperCase();
+            const kimlikno = document.getElementById('new_kimlikno').value.trim();
+            const region = document.getElementById('new_bolge').value.trim().toUpperCase();
+            const address = document.getElementById('new_adres').value.trim();
+
+            if (!name) return;
+            if (allBuildings[name]) {
+                alert("Bu isimde bir bina zaten mevcut!");
+                return;
+            }
+
+            const newBuilding = {
+                isim: encodeStr(name), kimlikno: encodeStr(kimlikno), kimliknumarası: encodeStr(kimlikno),
+                bölge: encodeStr(region), adres: encodeStr(address),
+                açıklama: encodeStr(""), borç: encodeStr(""), email: encodeStr(""),
+                grup: "[]", konum: encodeStr(""), muayenelistesi: "[]", raportarihlistesi: "[]", revizyontakip: "[]",
+                telefon: encodeStr(""), vergi_no: encodeStr(""), yönetici: encodeStr(""), ücret: encodeStr("")
+            };
+
+            try {
+                const res = await fetch(`${DB_URL}/${encodeURIComponent(name)}.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newBuilding)
+                });
+                if (!res.ok) throw new Error("Bina oluşturulamadı");
+                allBuildings[name] = newBuilding;
+                closeNewBuildingModal();
+                populateRegions();
+                selectBuilding(name);
+                showToast("Yeni bina oluşturuldu!");
+            } catch (err) {
+                showToast("Hata: " + err.message, true);
+            }
+        }
+
+        function switchTab(tab) {
+            const isInfo = tab === 'info';
+            document.getElementById('content-info').classList.toggle('hidden', !isInfo);
+            document.getElementById('content-inspections').classList.toggle('hidden', isInfo);
+
+            const btnInfo = document.getElementById('tab-info');
+            const btnInsp = document.getElementById('tab-inspections');
+
+            if (isInfo) {
+                btnInfo.className = "py-3.5 text-sm font-bold border-b-2 border-blue-600 text-blue-600 bg-white flex items-center justify-center gap-1.5 cursor-pointer";
+                btnInsp.className = "py-3.5 text-sm font-semibold text-slate-600 bg-slate-50 flex items-center justify-center gap-1.5 cursor-pointer";
+            } else {
+                btnInsp.className = "py-3.5 text-sm font-bold border-b-2 border-blue-600 text-blue-600 bg-white flex items-center justify-center gap-1.5 cursor-pointer";
+                btnInfo.className = "py-3.5 text-sm font-semibold text-slate-600 bg-slate-50 flex items-center justify-center gap-1.5 cursor-pointer";
+            }
+        }
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            document.getElementById('toastMsg').innerText = msg;
+            icon.className = isError ? "fa-solid fa-circle-exclamation text-red-400" : "fa-solid fa-circle-check text-emerald-400";
+            toast.classList.remove('-translate-y-28', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('-translate-y-28', 'opacity-0');
+            }, 3200);
+        }
+
+        function setupDailyMapSwipeGesture() {
+            const target = document.getElementById("viewDailyMap");
+            if (!target) return;
+
+            let touchStartX = 0;
+            let touchStartY = 0;
+            let touchEndX = 0;
+            let touchEndY = 0;
+            let isSwiping = false;
+
+            target.addEventListener("touchstart", (e) => {
+                if (e.touches.length !== 1) return;
+                const inMapCanvas = e.target.closest("#dailySharedMap");
+                if (dailyViewMode === "map" && inMapCanvas) {
+                    isSwiping = false;
+                    return;
+                }
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+                touchEndX = touchStartX;
+                touchEndY = touchStartY;
+                isSwiping = true;
+            }, { passive: true });
+
+            target.addEventListener("touchmove", (e) => {
+                if (!isSwiping || e.touches.length !== 1) return;
+                touchEndX = e.touches[0].clientX;
+                touchEndY = e.touches[0].clientY;
+            }, { passive: true });
+
+            target.addEventListener("touchend", () => {
+                if (!isSwiping) return;
+                isSwiping = false;
+
+                const deltaX = touchEndX - touchStartX;
+                const deltaY = touchEndY - touchStartY;
+
+                if (Math.abs(deltaX) > 65 && Math.abs(deltaX) > Math.abs(deltaY) * 1.4) {
+                    if (deltaX < 0) {
+                        shiftDailyMapDate(1);
+                    } else {
+                        shiftDailyMapDate(-1);
+                    }
+                }
+            }, { passive: true });
+        }
+
+        let lastExitBackPressTime = 0;
+        let isHandlingPopState = false;
+
+        function pushAppHistoryState(tag = "app") {
+            if (isHandlingPopState) return;
+            try {
+                window.history.pushState({ liftApp: true, tag, ts: Date.now() }, "");
+            } catch (_) {}
+        }
+
+        function closeAnyOpenOverlayOrSubView() {
+            const matchModal = document.getElementById("matchBuildingModal");
+            if (matchModal && !matchModal.classList.contains("hidden")) {
+                closeMatchBuildingModal();
+                return true;
+            }
+            const inspModal = document.getElementById("inspectionModal");
+            if (inspModal && !inspModal.classList.contains("hidden")) {
+                closeInspectionModal();
+                return true;
+            }
+            const usersModal = document.getElementById("usersModal");
+            if (usersModal && !usersModal.classList.contains("hidden")) {
+                closeUsersModal();
+                return true;
+            }
+            const transferModal = document.getElementById("transferModal");
+            if (transferModal && !transferModal.classList.contains("hidden")) {
+                closeTransferModal();
+                return true;
+            }
+            const newBuildingModal = document.getElementById("newBuildingModal");
+            if (newBuildingModal && !newBuildingModal.classList.contains("hidden")) {
+                closeNewBuildingModal();
+                return true;
+            }
+
+            if (pickingBuildingKey) {
+                cancelMapLocationPick();
+                return true;
+            }
+
+            if (activeMobileScreen === "buildings" && isMobileView() && selectedKey) {
+                backToMobileList();
+                return true;
+            }
+
+            if (activeMobileScreen !== "buildings") {
+                switchMobileScreen("buildings");
+                return true;
+            }
+
+            return false;
+        }
+
+        function setupHardwareBackButtonHandler() {
+            try {
+                window.history.replaceState({ liftAppBase: true }, "");
+                window.history.pushState({ liftAppGuard: true }, "");
+            } catch (_) {}
+
+            window.addEventListener("popstate", () => {
+                isHandlingPopState = true;
+                try {
+                    const closedSomething = closeAnyOpenOverlayOrSubView();
+                    if (closedSomething) {
+                        lastExitBackPressTime = 0;
+                        window.history.pushState({ liftAppGuard: true }, "");
+                        return;
+                    }
+
+                    const now = Date.now();
+                    if (now - lastExitBackPressTime < 2200) {
+                        window.history.back();
+                    } else {
+                        lastExitBackPressTime = now;
+                        showToast("Uygulamadan çıkmak için geri tuşuna tekrar basın.");
+                        window.history.pushState({ liftAppGuard: true }, "");
+                    }
+                } finally {
+                    setTimeout(() => { isHandlingPopState = false; }, 50);
+                }
+            });
+        }
+
+        function setupPwaManifestAndServiceWorker() {
+            try {
+                const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#2563eb"/><rect x="116" y="76" width="280" height="360" rx="28" fill="#ffffff"/><rect x="148" y="128" width="96" height="256" rx="10" fill="#1e293b"/><rect x="268" y="128" width="96" height="256" rx="10" fill="#1e293b"/><polygon points="216,102 256,64 296,102" fill="#38bdf8"/></svg>`;
+                const iconDataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
+
+                const manifestObj = {
+                    name: "LiftMaintenance Mobil",
+                    short_name: "LiftMaintenance",
+                    description: "Asansör Bakım, Muayene ve Günlük Rota Takip Uygulaması",
+                    start_url: "./",
+                    display: "standalone",
+                    background_color: "#0f172a",
+                    theme_color: "#0f172a",
+                    orientation: "portrait",
+                    icons: [
+                        { src: iconDataUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+                        { src: iconDataUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+                    ]
+                };
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const linkEl = document.getElementById("pwaManifestLink");
+                if (linkEl) linkEl.href = manifestUrl;
+
+                if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
+                    const swCode = `
+                        self.addEventListener('install', (e) => self.skipWaiting());
+                        self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+                        self.addEventListener('fetch', (e) => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));
+                    `;
+                    const swBlob = new Blob([swCode], { type: "application/javascript" });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl).catch(() => {});
+                }
+            } catch (_) {}
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const todayIso = getLocalTodayIsoDate();
+            document.getElementById("dailyMapDateInput").value = todayIso;
+            updateDailyDateHeaderDisplay(todayIso);
+            syncBuildingEditCheckboxByRole();
+            updateAgreementColorButtons();
+            setupDailyMapSwipeGesture();
+            setupHardwareBackButtonHandler();
+            setupPwaManifestAndServiceWorker();
+            restoreAndVerifySession();
+        });
+    </script>
+</body>
+</html>
