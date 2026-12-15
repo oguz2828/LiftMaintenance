@@ -42,6 +42,167 @@
         .numbered-pin.pin-mmo { background-color: #1e3a8a; }
         .numbered-pin.pin-tse { background-color: #0284c7; }
         .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 12px); }
+
+        /* Haftalık Muayene Programı Stilleri */
+        .hw-legend {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: #ffffff;
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            font-size: 12px;
+            flex-wrap: wrap;
+        }
+        .hw-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+            color: #334155;
+        }
+        .hw-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+        .hw-dot-mmo { background-color: #1e3a8a; }
+        .hw-dot-tse { background-color: #38bdf8; }
+        .hw-dot-snc { background-color: #dc2626; }
+
+        .hw-week-grid {
+            display: grid;
+            grid-template-columns: repeat(var(--hw-cols, 7), minmax(210px, 1fr));
+            gap: 10px;
+        }
+        .hw-day-col {
+            background: #ffffff;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            min-height: 360px;
+            overflow: hidden;
+        }
+        .hw-day-header {
+            background: #1e293b;
+            color: #ffffff;
+            padding: 8px 10px;
+            text-align: center;
+        }
+        .hw-day-name {
+            font-weight: 700;
+            font-size: 13px;
+        }
+        .hw-day-date {
+            font-size: 11px;
+            color: #cbd5e1;
+            margin-top: 1px;
+        }
+        .hw-day-col.weekend .hw-day-header {
+            background: #dc2626;
+            color: #000000;
+        }
+        .hw-day-col.weekend .hw-day-name,
+        .hw-day-col.weekend .hw-day-date {
+            color: #000000;
+        }
+        .hw-day-body {
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+        .hw-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #64748b;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 12px;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        #weeklyProgramModal.hw-edit-mode .hw-card {
+            cursor: pointer;
+            box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.25);
+        }
+        #weeklyProgramModal.hw-edit-mode .hw-card:hover {
+            transform: translateY(-1px);
+        }
+        .hw-card.firma-snc {
+            border-left-color: #dc2626;
+            background-color: #fef2f2;
+        }
+        .hw-card.firma-mmo {
+            border-left-color: #1e3a8a;
+            background-color: #eff6ff;
+        }
+        .hw-card.firma-tse {
+            border-left-color: #38bdf8;
+            background-color: #f0f9ff;
+        }
+        .hw-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+            gap: 6px;
+        }
+        #weeklyProgramModal.hw-hide-details .hw-card-top,
+        #weeklyProgramModal.hw-hide-details .hw-card-id,
+        #weeklyProgramModal.hw-hide-details .hw-card-address {
+            display: none;
+        }
+        #weeklyProgramModal.hw-hide-details .hw-card-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 0;
+        }
+        #weeklyProgramModal:not(.hw-hide-details) .hw-tip-badge.inline-tip {
+            display: none;
+        }
+        .hw-card-id {
+            font-size: 10px;
+            color: #64748b;
+            font-weight: 700;
+        }
+        .hw-tip-badge {
+            display: inline-block;
+            background-color: #e2e8f0;
+            color: #0f172a;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+        .hw-tip-badge.tip-tk {
+            background-color: #fef3c7;
+            color: #92400e;
+            border: 1px solid #f59e0b;
+        }
+        .hw-card-title {
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.3;
+            margin-bottom: 4px;
+        }
+        .hw-card-address {
+            color: #475569;
+            font-size: 11px;
+            line-height: 1.35;
+        }
+        .hw-empty {
+            color: #94a3b8;
+            font-size: 12px;
+            text-align: center;
+            margin-top: 18px;
+        }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 h-[100dvh] flex flex-col overflow-hidden">
@@ -97,10 +258,14 @@
             <span id="connectionStatus" class="text-[11px] px-2 py-1 rounded-full bg-slate-800 text-amber-400 flex items-center gap-1">
                 <i class="fa-solid fa-circle-notch fa-spin"></i> <span class="hidden lg:inline">Bağlanıyor</span>
             </span>
-            <button onclick="fetchBuildings()" class="w-8 h-8 sm:w-9 sm:h-9 bg-slate-800 active:bg-slate-700 text-white rounded-lg flex items-center justify-center" title="Yenile">
+            <button type="button" onclick="openWeeklyProgramModal()" class="h-8 sm:h-9 px-2.5 bg-indigo-600 active:bg-indigo-700 text-white rounded-lg flex items-center justify-center gap-1.5 text-xs font-bold shadow-2xs" title="Haftalık Muayene Programı">
+                <i class="fa-solid fa-calendar-week text-xs sm:text-sm"></i>
+                <span>Haftalık</span>
+            </button>
+            <button type="button" onclick="fetchBuildings()" class="w-8 h-8 sm:w-9 sm:h-9 bg-slate-800 active:bg-slate-700 text-white rounded-lg flex items-center justify-center" title="Yenile">
                 <i class="fa-solid fa-rotate-right text-xs sm:text-sm"></i>
             </button>
-            <button onclick="logoutUser()" class="w-8 h-8 sm:w-9 sm:h-9 bg-slate-800 active:bg-red-700 text-slate-300 hover:text-white rounded-lg flex items-center justify-center" title="Çıkış Yap">
+            <button type="button" onclick="logoutUser()" class="w-8 h-8 sm:w-9 sm:h-9 bg-slate-800 active:bg-red-700 text-slate-300 hover:text-white rounded-lg flex items-center justify-center" title="Çıkış Yap">
                 <i class="fa-solid fa-right-from-bracket text-xs sm:text-sm"></i>
             </button>
         </div>
@@ -147,7 +312,7 @@
             </div>
 
             <div id="detailContent" class="hidden max-w-4xl mx-auto p-3 sm:p-6 space-y-4">
-                <!-- Üst Özet Bina Kartı (Büyük ve Okunaklı) -->
+                <!-- Üst Özet Bina Kartı -->
                 <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-4 sm:p-5 space-y-3.5">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0 space-y-2">
@@ -156,19 +321,24 @@
                                 <span id="viewKimlikBadge" class="px-2.5 py-1 rounded-lg text-sm font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Tanımlama: -</span>
                                 <span id="viewRegionBadge" class="px-2.5 py-1 rounded-lg text-sm font-bold bg-slate-100 text-slate-800 border border-slate-300">BÖLGE</span>
                                 <span id="viewLastTagBadge" class="px-2.5 py-1 rounded-lg text-sm font-extrabold">ETİKET</span>
+                                <span id="viewGroupBadge" class="hidden px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-50 text-purple-800 border border-purple-200">GRUP: -</span>
                             </div>
                         </div>
+                        <button type="button" id="detailGroupSwitcherBtn" onclick="openGroupSwitcherModal(selectedKey)" title="Grup Asansörler"
+                                class="w-10 h-10 rounded-full border border-slate-300 bg-slate-50 active:bg-purple-100 text-slate-700 hover:text-purple-700 flex items-center justify-center shrink-0 transition">
+                            <i class="fa-solid fa-ellipsis text-base"></i>
+                        </button>
                     </div>
 
                     <!-- Adres + Yanında Küçük Konum Butonu -->
                     <div class="flex items-start justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
                         <p id="viewSubtitle" class="text-sm sm:text-base text-slate-700 font-medium leading-relaxed flex-1">Adres bilgisi...</p>
-                        <a id="mapLinkBtn" href="#" target="_blank" class="hidden w-9 h-9 rounded-lg bg-red-50 active:bg-red-100 text-red-600 border border-red-200 flex items-center justify-center shrink-0" title="Konuma Git">
+                        <a id="mapLinkBtn" href="#" target="_blank" class="w-9 h-9 rounded-lg bg-red-50 active:bg-red-100 text-red-600 border border-red-200 flex items-center justify-center shrink-0" title="Konuma Git / Adres Ara">
                             <i class="fa-solid fa-location-dot text-base"></i>
                         </a>
                     </div>
 
-                    <!-- Yönetici Adı, Telefon (Yanında Küçük Arama Butonu) ve Açıklama -->
+                    <!-- Yönetici Adı, Telefon ve Açıklama -->
                     <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5 text-sm sm:text-base">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="text-slate-800">
@@ -218,7 +388,7 @@
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                                     <div>
                                         <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Bina Adı</label>
-                                        <input type="text" id="edit_isim" readonly class="w-full px-3 py-2.5 bg-slate-100 border border-slate-300 rounded-xl text-slate-500">
+                                        <input type="text" id="edit_isim" required class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl font-bold text-slate-900">
                                     </div>
                                     <div>
                                         <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Tanımlama</label>
@@ -302,22 +472,22 @@
             </div>
         </main>
 
-        <!-- EKRAN 3: Günlük Muayene Haritası / Listesi (Sadeleştirilmiş Tam Ekran) -->
+        <!-- EKRAN 3: Günlük Muayene Haritası / Listesi -->
         <section id="viewDailyMap" class="hidden flex-1 flex-col h-full w-full bg-white">
             <!-- En Üst Tarih, Gün ve Liste/Harita Mod Satırı -->
             <div class="px-3 py-2 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
-                <div class="flex items-center gap-2 min-w-0">
+                <button type="button" onclick="openDailyDateDayPicker()" class="flex items-center gap-2 shrink-0 text-left bg-slate-800/90 active:bg-slate-700 px-2.5 py-1.5 rounded-xl border border-slate-700/80 transition" title="Tarih ve Gün Seç">
                     <i class="fa-regular fa-calendar-days text-sky-400 text-sm shrink-0"></i>
-                    <span id="dailyTopDateLabel" class="text-sm font-extrabold tracking-tight truncate">-</span>
-                    <span id="dailyTopDayName" class="text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30 px-2 py-0.5 rounded-md shrink-0">-</span>
-                </div>
+                    <span id="dailyTopDateLabel" class="text-sm font-extrabold tracking-tight whitespace-nowrap">-</span>
+                    <span id="dailyTopDayName" class="text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30 px-2 py-0.5 rounded-md whitespace-nowrap">-</span>
+                    <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>
+                </button>
 
-                <!-- Liste / Harita Geçiş Anahtarı (Üst satırda sağda) -->
-                <div class="flex items-center bg-slate-800 p-0.5 rounded-xl shrink-0 border border-slate-700">
-                    <button type="button" id="btnModeDailyList" onclick="setDailyViewMode('list')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs flex items-center gap-1">
+                <div class="flex items-center bg-slate-800 p-0.5 rounded-xl border border-slate-700 shrink-0">
+                    <button type="button" id="btnModeDailyList" onclick="setDailyViewMode('list')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs flex items-center gap-1 whitespace-nowrap">
                         <i class="fa-solid fa-list"></i> Liste
                     </button>
-                    <button type="button" id="btnModeDailyMap" onclick="setDailyViewMode('map')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 flex items-center gap-1">
+                    <button type="button" id="btnModeDailyMap" onclick="setDailyViewMode('map')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 flex items-center gap-1 whitespace-nowrap">
                         <i class="fa-solid fa-map"></i> Harita
                     </button>
                 </div>
@@ -325,12 +495,19 @@
             <input type="date" id="dailyMapDateInput" onchange="handleDailyDateChange()" class="hidden">
 
             <!-- Haritadan Konum Çekme Aktif Durum Çubuğu -->
-            <div id="mapPickBanner" class="hidden px-3 py-2 bg-amber-100 border-b border-amber-300 text-amber-950 text-xs flex items-center justify-between gap-2 shrink-0">
-                <div class="min-w-0">
-                    <b id="mapPickTargetName" class="font-extrabold">Bina</b> için haritaya dokunun veya pini sürükleyin:
+            <div id="mapPickBanner" class="hidden px-3 py-2 bg-amber-100 border-b border-amber-300 text-amber-950 text-xs flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0 flex-1">
+                    <b id="mapPickTargetName" class="font-extrabold">Bina</b> için haritaya dokunun, pin sürükleyin veya koordinat yapıştırın:
                     <span id="mapPickCoordsPreview" class="font-mono font-bold ml-1">Henüz seçilmedi</span>
+                    <div id="mapPickAddressHint" class="text-[11px] text-amber-900/90 truncate mt-0.5"></div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                    <button type="button" id="btnReopenDeviceMapSearch" onclick="reopenDeviceMapSearchForPicking()" class="px-2 py-1 bg-sky-600 active:bg-sky-700 text-white rounded-lg font-bold text-[11px] flex items-center gap-1">
+                        <i class="fa-solid fa-magnifying-glass-location"></i> Adres Ara
+                    </button>
+                    <button type="button" onclick="pasteCoordsFromClipboard()" class="px-2 py-1 bg-indigo-600 active:bg-indigo-700 text-white rounded-lg font-bold text-[11px] flex items-center gap-1">
+                        <i class="fa-solid fa-paste"></i> Yapıştır
+                    </button>
                     <button type="button" id="btnSavePickedLocation" onclick="confirmPickedMapLocation()" disabled class="px-2.5 py-1 bg-emerald-600 disabled:bg-slate-400 text-white rounded-lg font-bold text-[11px]">
                         Konumu Kaydet
                     </button>
@@ -415,6 +592,147 @@
             <span class="text-[11px]">İşlemler</span>
         </button>
     </nav>
+
+    <!-- Modal: Grup Asansörler Geçiş & Yönetim -->
+    <div id="groupSwitcherModal" onclick="if(event.target===this) closeGroupSwitcherModal()" class="fixed inset-0 bg-slate-900/65 hidden items-end sm:items-center justify-center z-50 p-3">
+        <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-xl max-w-md w-full overflow-hidden max-h-[88dvh] flex flex-col" onclick="event.stopPropagation()">
+            <div class="px-5 py-4 bg-slate-900 text-white flex justify-between items-center shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-bold text-base truncate"><i class="fa-solid fa-layer-group mr-2 text-purple-400"></i>Grup Asansörler</h3>
+                    <p id="groupModalSubtitle" class="text-xs text-slate-300 truncate">-</p>
+                </div>
+                <button type="button" onclick="closeGroupSwitcherModal()" class="w-8 h-8 flex items-center justify-center text-slate-300 shrink-0"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-4 flex-1 safe-bottom">
+                <div id="groupMembersList" class="space-y-2"></div>
+
+                <div id="groupAddSection" class="pt-3 border-t border-slate-200 space-y-2">
+                    <label class="block text-xs font-bold text-slate-600 uppercase">Gruba Bina Ekle (Grup Bilgisi Tümüne İşlenir)</label>
+                    <div class="flex gap-2">
+                        <select id="groupAddBuildingSelect" class="flex-1 px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm">
+                            <option value="">-- Eklenecek Bina Seçin --</option>
+                        </select>
+                        <button type="button" onclick="addBuildingToCurrentGroup()" class="px-4 py-2.5 bg-purple-600 active:bg-purple-700 text-white rounded-xl text-xs font-bold shrink-0">
+                            Ekle
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tam Ekran Modal: Haftalık Muayene Programı -->
+    <div id="weeklyProgramModal" class="fixed inset-0 bg-slate-100 hidden flex-col z-50 w-full h-[100dvh] hw-hide-details">
+        <div class="px-3 sm:px-5 py-2.5 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0 shadow-md">
+            <div class="flex items-center gap-2 min-w-0">
+                <i class="fa-solid fa-calendar-week text-indigo-400 text-base shrink-0"></i>
+                <h3 class="font-bold text-sm sm:text-base truncate">Haftalık Muayene Programı</h3>
+            </div>
+            <button type="button" onclick="closeWeeklyProgramModal()" class="w-9 h-9 rounded-lg bg-slate-800 active:bg-slate-700 flex items-center justify-center text-slate-200 shrink-0" title="Kapat">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <div class="p-3 overflow-y-auto flex-1 space-y-3 safe-bottom">
+            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <button type="button" id="hwBtnToggleDetails" onclick="hwToggleDetails()" class="px-3 py-1.5 rounded-lg bg-indigo-600 active:bg-indigo-700 text-white text-xs font-bold">
+                        👁️ Kimlik No / Adres Göster
+                    </button>
+                    <button type="button" id="hwBtnToggleEdit" onclick="hwToggleEditMode()" class="px-3 py-1.5 rounded-lg bg-amber-600 active:bg-amber-700 text-white text-xs font-bold">
+                        ✏️ Muayene Tipi Düzenle
+                    </button>
+                    <button type="button" onclick="printWeeklyProgram()" class="px-3 py-1.5 rounded-lg bg-slate-800 active:bg-slate-700 text-white text-xs font-bold">
+                        🖨️ Çıktı / PDF
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="hwChangeWeek(-7)" class="px-2.5 py-1.5 rounded-lg bg-blue-600 active:bg-blue-700 text-white text-xs font-bold">
+                        &#9664; Önceki
+                    </button>
+                    <span id="hwWeekLabel" class="text-xs sm:text-sm font-extrabold text-slate-800 px-2 min-w-[155px] text-center">Yükleniyor...</span>
+                    <button type="button" onclick="hwChangeWeek(7)" class="px-2.5 py-1.5 rounded-lg bg-blue-600 active:bg-blue-700 text-white text-xs font-bold">
+                        Sonraki &#9654;
+                    </button>
+                </div>
+            </div>
+
+            <div class="hw-legend">
+                <span class="hw-legend-item"><span class="hw-dot hw-dot-mmo"></span> MMO (Koyu Mavi)</span>
+                <span class="hw-legend-item"><span class="hw-dot hw-dot-tse"></span> TSE (Açık Mavi)</span>
+                <span class="hw-legend-item"><span class="hw-dot hw-dot-snc"></span> SNC (Kırmızı)</span>
+                <span id="hwEditHint" class="hidden text-xs font-bold text-amber-700">Düzenleme modu aktif: Kartın üzerine tıklayın.</span>
+                <span class="text-[11px] text-slate-500 ml-auto"><b>TK</b> = Takip | <b>PK</b> = Periyodik | <b>TSCL</b> = Tescil</span>
+            </div>
+
+            <div id="hwStatus" class="text-center py-4 text-xs font-semibold text-slate-500">Haftalık muayene verileri yükleniyor...</div>
+            <div id="hwWeekGrid" class="hw-week-grid overflow-x-auto pb-2"></div>
+        </div>
+    </div>
+
+    <!-- Modal: Haftalık Muayene Tipi Düzenle -->
+    <div id="hwTipModal" onclick="if(event.target===this) closeHwTipModal()" class="fixed inset-0 bg-slate-900/65 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden" onclick="event.stopPropagation()">
+            <div class="px-4 py-3.5 bg-slate-900 text-white flex justify-between items-center">
+                <h3 class="font-bold text-sm">Muayene Tipi Güncelle</h3>
+                <button type="button" onclick="closeHwTipModal()" class="w-8 h-8 flex items-center justify-center text-slate-300"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-4 space-y-3">
+                <div id="hwModalRecordInfo" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1"></div>
+                <div>
+                    <label for="hwTipSelect" class="block text-xs font-bold text-slate-700 mb-1">Yeni Muayene Tipi Seçin:</label>
+                    <select id="hwTipSelect" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl bg-white text-slate-900">
+                        <option value="PERİYODİK KONTROL">Periyodik (PK)</option>
+                        <option value="Z TAKİP">Takip (TK)</option>
+                        <option value="TESCİL">Tescil (TSCL)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button type="button" onclick="closeHwTipModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">İptal</button>
+                <button type="button" id="hwBtnSaveTip" onclick="hwSaveTipToFirebase()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Kaydet</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Günlük Harita Tarih ve Gün Seçici -->
+    <div id="dailyDatePickerModal" onclick="if(event.target===this) closeDailyDateDayPicker()" class="fixed inset-0 bg-slate-900/60 hidden items-end sm:items-center justify-center z-50">
+        <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-xl max-w-md w-full overflow-hidden" onclick="event.stopPropagation()">
+            <div class="px-5 py-4 bg-slate-900 text-white flex justify-between items-center">
+                <h3 class="font-bold text-base"><i class="fa-regular fa-calendar-check mr-2 text-sky-400"></i>Tarih ve Gün Seç</h3>
+                <button type="button" onclick="closeDailyDateDayPicker()" class="w-8 h-8 flex items-center justify-center text-slate-300"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-4 space-y-4 safe-bottom">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Tarih Seçin</label>
+                    <div class="flex gap-2">
+                        <input type="date" id="modalDailyDateInput" onchange="applyPickedDailyDate(this.value, false)" class="flex-1 px-3 py-2.5 border border-slate-300 rounded-xl">
+                        <button type="button" onclick="applyPickedDailyDate(getLocalTodayIsoDate(), true)" class="px-3.5 py-2.5 bg-sky-600 active:bg-sky-700 text-white rounded-xl text-xs font-bold shrink-0">
+                            Bugün
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-1.5">Seçili Haftadaki Günler</label>
+                    <div id="dailyWeekDaysButtons" class="grid grid-cols-7 gap-1.5"></div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 pt-1">
+                    <button type="button" onclick="shiftDailyMapDate(-1); syncDailyDatePickerModal();" class="py-2.5 rounded-xl bg-slate-100 active:bg-slate-200 text-slate-800 text-xs font-bold">
+                        &#9664; Önceki Gün
+                    </button>
+                    <button type="button" onclick="closeDailyDateDayPicker()" class="py-2.5 rounded-xl bg-blue-600 active:bg-blue-700 text-white text-xs font-bold">
+                        Tamam
+                    </button>
+                    <button type="button" onclick="shiftDailyMapDate(1); syncDailyDatePickerModal();" class="py-2.5 rounded-xl bg-slate-100 active:bg-slate-200 text-slate-800 text-xs font-bold">
+                        Sonraki Gün &#9654;
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Tam Ekran Modal: Benzer Bina Seç ve Tanımlamayı Kopyala -->
     <div id="matchBuildingModal" class="fixed inset-0 bg-white hidden flex-col z-50 w-full h-[100dvh]">
@@ -679,16 +997,21 @@
     </div>
 
     <script>
-        const DB_URL = "https://lggzdzffikrnewjmylift-default-rtdb.firebaseio.com/LiftMaintenance";
-        const USERS_URL = "https://lggzdzffikrnewjmylift-default-rtdb.firebaseio.com/LiftMaintenanceAdmin/ayarlar/kullanicilar.json";
-        const SOURCE_INSPECTIONS_URL = "https://gasolinemonitor.firebaseio.com/muayeneler.json";
+        const DB_ROOT_URL = "https://lggzdzffikrnewjmylift-default-rtdb.firebaseio.com";
+        const DB_URL = `${DB_ROOT_URL}/LiftMaintenance`;
+        const KIMLIK_MAP_URL = `${DB_ROOT_URL}/LiftMaintenancekimlik`;
+        const USERS_URL = `${DB_ROOT_URL}/LiftMaintenanceAdmin/ayarlar/kullanicilar.json`;
+        const SOURCE_INSPECTIONS_BASE_URL = "https://gasolinemonitor.firebaseio.com/muayeneler";
+        const SOURCE_INSPECTIONS_URL = `${SOURCE_INSPECTIONS_BASE_URL}.json`;
         const SESSION_STORAGE_KEY = "liftmaintenance_session_v1";
 
         let allBuildings = {};
+        let allKimlikMappings = {};
         let allUsers = {};
         let currentUser = null;
         let sourceInspectionsByDate = {};
         let selectedKey = null;
+        let activeGroupContextKey = null;
         let pendingTransferPlan = [];
         let activeMobileScreen = "buildings";
         let dailyViewMode = "list"; // "list" | "map"
@@ -697,10 +1020,20 @@
         let sharedMapLayerGroup = null;
         let mapMarkersByIndex = [];
         let pickingBuildingKey = null;
+        let pickingSearchQuery = "";
         let pickMarker = null;
         let pickedCoords = null;
 
         let matchModalContext = { sourceName: "", sourceKimlikNo: "", sourceAddress: "" };
+
+        // Haftalık Muayene Programı Durumu
+        const HW_DAY_NAMES = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+        const HW_SHORT_DAYS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+        let hwMmoHistory = [];
+        let hwCurrentMonday = hwGetMonday(new Date());
+        let hwIsEditMode = false;
+        let hwAreDetailsVisible = false;
+        let hwActiveEditTarget = null;
 
         function getLocalTodayIsoDate() {
             const now = new Date();
@@ -731,16 +1064,82 @@
 
             const topDateEl = document.getElementById("dailyTopDateLabel");
             const topDayEl = document.getElementById("dailyTopDayName");
-            const inlineDayEl = document.getElementById("dailyInlineDayName");
-
             if (topDateEl) topDateEl.textContent = formattedDate;
             if (topDayEl) topDayEl.textContent = dayName;
-            if (inlineDayEl) inlineDayEl.textContent = dayName;
+        }
+
+        function openDailyDateDayPicker() {
+            const dateInput = document.getElementById("dailyMapDateInput");
+            const currentIso = dateInput.value || getLocalTodayIsoDate();
+            syncDailyDatePickerModal(currentIso);
+
+            if (typeof dateInput.showPicker === "function") {
+                try {
+                    dateInput.showPicker();
+                    return;
+                } catch (_) {}
+            }
+
+            const modal = document.getElementById("dailyDatePickerModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            pushAppHistoryState("dailyDatePickerModal");
+        }
+
+        function closeDailyDateDayPicker() {
+            const modal = document.getElementById("dailyDatePickerModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function syncDailyDatePickerModal(isoOverride) {
+            const activeIso = isoOverride || document.getElementById("dailyMapDateInput").value || getLocalTodayIsoDate();
+            const modalInput = document.getElementById("modalDailyDateInput");
+            if (modalInput) modalInput.value = activeIso;
+
+            const [y, m, d] = activeIso.split("-").map(n => parseInt(n, 10));
+            const baseDate = new Date(y, (m || 1) - 1, d || 1);
+            const monday = hwGetMonday(baseDate);
+            const container = document.getElementById("dailyWeekDaysButtons");
+            if (!container) return;
+
+            container.innerHTML = "";
+            for (let i = 0; i < 7; i++) {
+                const dt = new Date(monday);
+                dt.setDate(monday.getDate() + i);
+                const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+                const isSelected = iso === activeIso;
+
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = isSelected
+                    ? "py-2 px-1 rounded-xl bg-sky-600 text-white flex flex-col items-center justify-center shadow-2xs"
+                    : "py-2 px-1 rounded-xl bg-slate-100 active:bg-slate-200 text-slate-800 flex flex-col items-center justify-center";
+                btn.innerHTML = `
+                    <span class="text-[10px] font-bold opacity-85">${HW_SHORT_DAYS[i]}</span>
+                    <span class="text-xs font-extrabold mt-0.5">${String(dt.getDate()).padStart(2, "0")}</span>
+                `;
+                btn.onclick = () => applyPickedDailyDate(iso, true);
+                container.appendChild(btn);
+            }
+        }
+
+        function applyPickedDailyDate(isoStr, closeModalAfter = true) {
+            if (!isoStr) return;
+            const dateInput = document.getElementById("dailyMapDateInput");
+            dateInput.value = isoStr;
+            updateDailyDateHeaderDisplay(isoStr);
+            syncDailyDatePickerModal(isoStr);
+            renderDailyMap();
+            if (closeModalAfter) {
+                closeDailyDateDayPicker();
+            }
         }
 
         function handleDailyDateChange() {
             const isoVal = document.getElementById("dailyMapDateInput")?.value || getLocalTodayIsoDate();
             updateDailyDateHeaderDisplay(isoVal);
+            syncDailyDatePickerModal(isoVal);
             renderDailyMap();
         }
 
@@ -758,6 +1157,604 @@
             renderDailyMap();
         }
 
+        /* ================= GRUP ASANSÖRLER & TANIMLAMA KAYDI ================= */
+        function parseGroupList(rawGroup) {
+            if (!rawGroup) return [];
+            if (Array.isArray(rawGroup)) {
+                return rawGroup.map(x => cleanStr(x)).filter(Boolean);
+            }
+            const cleaned = cleanStr(rawGroup);
+            if (!cleaned || cleaned === "[]") return [];
+            try {
+                let parsed = JSON.parse(cleaned);
+                if (typeof parsed === "string") parsed = JSON.parse(parsed);
+                if (Array.isArray(parsed)) {
+                    return parsed.map(x => cleanStr(x)).filter(Boolean);
+                }
+            } catch (_) {}
+            return cleaned.split(/[,;|]+/).map(s => cleanStr(s)).filter(Boolean);
+        }
+
+        function getGroupMembers(buildingKey) {
+            const b = allBuildings[buildingKey];
+            if (!b) return [];
+            const members = new Set();
+            const explicitGroup = parseGroupList(b.grup);
+            explicitGroup.forEach(item => {
+                if (allBuildings[item]) {
+                    members.add(item);
+                } else {
+                    const matched = findBuildingByKimlikOrName("", item);
+                    if (matched) members.add(matched.key);
+                }
+            });
+
+            Object.keys(allBuildings).forEach(otherKey => {
+                const otherGroup = parseGroupList(allBuildings[otherKey]?.grup);
+                if (otherGroup.includes(buildingKey) || (members.size > 0 && otherGroup.some(g => members.has(g)))) {
+                    members.add(otherKey);
+                }
+            });
+
+            return Array.from(members);
+        }
+
+        async function syncGroupInfoAcrossMembers(memberKeys, extraKeys = []) {
+            const uniqueSet = new Set([...(memberKeys || []), ...(extraKeys || [])].filter(k => allBuildings[k]));
+            const keys = Array.from(uniqueSet);
+            if (keys.length === 0) return;
+
+            const groupSerialized = JSON.stringify(keys);
+            for (const k of keys) {
+                allBuildings[k].grup = groupSerialized;
+                try {
+                    await fetch(`${DB_URL}/${encodeURIComponent(k)}.json`, {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ grup: groupSerialized })
+                    });
+                } catch (_) {}
+            }
+        }
+
+        function openGroupSwitcherModal(buildingKey, event = null) {
+            if (event) event.stopPropagation();
+            const targetKey = buildingKey || selectedKey;
+            if (!targetKey || !allBuildings[targetKey]) {
+                showToast("Bina kaydı bulunamadı.", true);
+                return;
+            }
+
+            activeGroupContextKey = targetKey;
+            const b = allBuildings[targetKey];
+            const bName = cleanStr(b.isim) || targetKey;
+            const members = getGroupMembers(targetKey);
+            const displayMembers = members.length > 0 ? members : [targetKey];
+
+            document.getElementById("groupModalSubtitle").textContent = `${bName} • ${displayMembers.length} Kayıt`;
+            const listEl = document.getElementById("groupMembersList");
+            listEl.innerHTML = displayMembers.map(mKey => {
+                const mb = allBuildings[mKey] || {};
+                const mName = cleanStr(mb.isim) || mKey;
+                const mKimlik = cleanStr(mb.kimlikno) || cleanStr(mb.kimliknumarası) || "-";
+                const mTag = getLastTag(mb);
+                const isCurrent = mKey === targetKey;
+                const safeKey = mKey.replace(/'/g, "\\'");
+
+                return `
+                    <div class="p-3 rounded-xl border ${isCurrent ? "border-purple-400 bg-purple-50" : "border-slate-200 bg-white"} flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-bold text-sm text-slate-900 truncate">
+                                ${mName}
+                                ${isCurrent ? '<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-purple-600 text-white">AKTİF</span>' : ""}
+                            </div>
+                            <div class="text-xs text-slate-500 font-mono truncate">Tanımlama: ${mKimlik}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${mTag ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded etiket-${mTag}">${mTag}</span>` : ""}
+                            <button type="button" onclick="switchToGroupBuilding('${safeKey}')" class="px-3 py-1.5 rounded-lg bg-blue-600 active:bg-blue-700 text-white text-xs font-bold">
+                                Geç
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            const selectEl = document.getElementById("groupAddBuildingSelect");
+            const addSection = document.getElementById("groupAddSection");
+            if (canEditBuildings()) {
+                addSection.classList.remove("hidden");
+                const candidates = Object.keys(allBuildings)
+                    .filter(k => !displayMembers.includes(k))
+                    .sort((a, bKey) => (cleanStr(allBuildings[a].isim) || a).localeCompare(cleanStr(allBuildings[bKey].isim) || bKey, "tr"));
+                selectEl.innerHTML = `<option value="">-- Eklenecek Bina Seçin --</option>` + candidates.map(k => {
+                    const label = cleanStr(allBuildings[k].isim) || k;
+                    return `<option value="${k}">${label}</option>`;
+                }).join("");
+            } else {
+                addSection.classList.add("hidden");
+            }
+
+            const modal = document.getElementById("groupSwitcherModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            pushAppHistoryState("groupSwitcherModal");
+        }
+
+        function closeGroupSwitcherModal() {
+            activeGroupContextKey = null;
+            const modal = document.getElementById("groupSwitcherModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function switchToGroupBuilding(buildingKey) {
+            if (!buildingKey || !allBuildings[buildingKey]) return;
+            closeGroupSwitcherModal();
+            selectBuilding(buildingKey);
+        }
+
+        async function addBuildingToCurrentGroup() {
+            if (!requireBuildingEditPermission()) return;
+            const baseKey = activeGroupContextKey || selectedKey;
+            const selectEl = document.getElementById("groupAddBuildingSelect");
+            const addedKey = selectEl.value;
+            if (!baseKey || !addedKey || !allBuildings[baseKey] || !allBuildings[addedKey]) {
+                showToast("Lütfen gruba eklenecek bir bina seçin.", true);
+                return;
+            }
+
+            const currentMembers = getGroupMembers(baseKey);
+            const targetMembers = getGroupMembers(addedKey);
+            const mergedMembers = Array.from(new Set([...currentMembers, baseKey, ...targetMembers, addedKey]));
+
+            await syncGroupInfoAcrossMembers(mergedMembers);
+            filterBuildings();
+            if (selectedKey && allBuildings[selectedKey]) {
+                selectBuilding(selectedKey);
+            }
+            openGroupSwitcherModal(baseKey);
+            showToast("Grup bilgileri tüm grup kayıtlarına eklendi!");
+        }
+
+        // Tanımlama numarası Tag (anahtar) olarak kullanılır ve içine bina adı çift tırnaklı JSON string olarak kaydedilir.
+        async function saveKimlikMappingRecord(kimlikRaw, binaAdiRaw) {
+            const normKimlik = normalizeKimlik(kimlikRaw);
+            const binaAdi = cleanStr(binaAdiRaw);
+            if (!normKimlik || !binaAdi) return;
+
+            const safePathKey = encodeURIComponent(normKimlik);
+            const quotedBinaAdi = JSON.stringify(binaAdi);
+            allKimlikMappings[normKimlik] = quotedBinaAdi;
+            try {
+                await fetch(`${KIMLIK_MAP_URL}/${safePathKey}.json`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(quotedBinaAdi)
+                });
+            } catch (_) {}
+        }
+
+        async function fetchKimlikMappingsFromFirebase() {
+            try {
+                const res = await fetch(`${KIMLIK_MAP_URL}.json?t=${Date.now()}`);
+                if (!res.ok) return;
+                const data = await res.json();
+                allKimlikMappings = (data && typeof data === "object") ? data : {};
+            } catch (_) {}
+        }
+
+        /* ================= HAFTALIK MUAYENE PROGRAMI ================= */
+        function hwCleanStr(str) {
+            if (!str) return "";
+            return String(str).replace(/^"+|"+$/g, "").trim();
+        }
+
+        function hwFormatFirebaseStr(str) {
+            return `"${hwCleanStr(str)}"`;
+        }
+
+        function hwNormalizeTurkish(str) {
+            return hwCleanStr(str)
+                .toLocaleUpperCase("tr-TR")
+                .replace(/İ/g, "I")
+                .replace(/Ğ/g, "G")
+                .replace(/Ü/g, "U")
+                .replace(/Ş/g, "S")
+                .replace(/Ö/g, "O")
+                .replace(/Ç/g, "C");
+        }
+
+        function hwParseDateKey(dateKey) {
+            const parts = String(dateKey || "").split("-");
+            if (parts.length !== 3) return null;
+            const dd = parseInt(parts[0], 10);
+            const mm = parseInt(parts[1], 10) - 1;
+            const yyyy = parseInt(parts[2], 10);
+            const d = new Date(yyyy, mm, dd);
+            d.setHours(0, 0, 0, 0);
+            return isNaN(d.getTime()) ? null : d;
+        }
+
+        function hwGetMonday(date) {
+            const d = new Date(date);
+            const day = d.getDay();
+            const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+            d.setDate(diff);
+            d.setHours(0, 0, 0, 0);
+            return d;
+        }
+
+        function hwFormatDateKey(date) {
+            const dd = String(date.getDate()).padStart(2, "0");
+            const mm = String(date.getMonth() + 1).padStart(2, "0");
+            const yyyy = date.getFullYear();
+            return `${dd}-${mm}-${yyyy}`;
+        }
+
+        function hwFormatDisplayDate(date) {
+            const dd = String(date.getDate()).padStart(2, "0");
+            const mm = String(date.getMonth() + 1).padStart(2, "0");
+            const yyyy = date.getFullYear();
+            return `${dd}.${mm}.${yyyy}`;
+        }
+
+        function hwBuildMmoHistory() {
+            hwMmoHistory = [];
+            if (!sourceInspectionsByDate) return;
+            Object.keys(sourceInspectionsByDate).forEach(dateKey => {
+                const dObj = hwParseDateKey(dateKey);
+                if (!dObj) return;
+                const records = sourceInspectionsByDate[dateKey];
+                if (!records || typeof records !== "object") return;
+                Object.keys(records).forEach(key => {
+                    const item = records[key] || {};
+                    const firma = hwNormalizeTurkish(item.muayeneFirmasi);
+                    if (firma.includes("MMO")) {
+                        hwMmoHistory.push({
+                            dateObj: dObj,
+                            dateKey,
+                            kimlikNo: hwCleanStr(item.kimlikNo || key),
+                            binaNorm: hwNormalizeTurkish(item.binaAdi)
+                        });
+                    }
+                });
+            });
+        }
+
+        function hwHasMmoInLast5Months(item, key, currentDateObj) {
+            if (!currentDateObj) return false;
+            const targetKimlik = hwCleanStr(item.kimlikNo || key);
+            const targetBina = hwNormalizeTurkish(item.binaAdi);
+            const fiveMonthsAgo = new Date(currentDateObj);
+            fiveMonthsAgo.setMonth(fiveMonthsAgo.getMonth() - 5);
+            fiveMonthsAgo.setHours(0, 0, 0, 0);
+
+            return hwMmoHistory.some(h => {
+                if (h.dateObj >= currentDateObj || h.dateObj < fiveMonthsAgo) return false;
+                return (targetKimlik && h.kimlikNo === targetKimlik) || (targetBina && h.binaNorm === targetBina);
+            });
+        }
+
+        function hwGetFirmaCardClass(firmaRaw) {
+            const f = hwNormalizeTurkish(firmaRaw);
+            if (f.includes("SNC")) return "firma-snc";
+            if (f.includes("MMO")) return "firma-mmo";
+            if (f.includes("TSE")) return "firma-tse";
+            return "";
+        }
+
+        function hwGetFirmaPriority(firmaRaw) {
+            const f = hwNormalizeTurkish(firmaRaw);
+            if (f.includes("MMO")) return 1;
+            if (f.includes("TSE")) return 2;
+            if (f.includes("SNC")) return 3;
+            return 4;
+        }
+
+        function hwGetTipCode(item, key, currentDateObj) {
+            const firmaNorm = hwNormalizeTurkish(item.muayeneFirmasi);
+            const isMmo = firmaNorm.includes("MMO");
+            const tRaw = hwNormalizeTurkish(item.muayeneTipi);
+
+            if (item.manuelTipDuzeltildi === true || item.manuelTipDuzeltildi === "true") {
+                if (tRaw.includes("TESCIL")) return "TSCL";
+                if (tRaw.includes("TAKIP")) return "TK";
+                if (tRaw.includes("PERIYODIK")) return "PK";
+                return hwCleanStr(item.muayeneTipi);
+            }
+            if (isMmo) {
+                return hwHasMmoInLast5Months(item, key, currentDateObj) ? "TK" : "PK";
+            }
+            if (!tRaw) return "";
+            if (tRaw.includes("TESCIL")) return "TSCL";
+            if (tRaw.includes("TAKIP")) return "TK";
+            if (tRaw.includes("PERIYODIK")) return "PK";
+            return hwCleanStr(item.muayeneTipi);
+        }
+
+        function hwGetTipPriority(tipCode) {
+            const c = hwNormalizeTurkish(tipCode);
+            if (c === "TK" || c.includes("TAKIP")) return 1;
+            if (c === "PK" || c.includes("PERIYODIK")) return 2;
+            if (c === "TSCL" || c.includes("TESCIL")) return 3;
+            return 4;
+        }
+
+        async function openWeeklyProgramModal() {
+            const modal = document.getElementById("weeklyProgramModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            pushAppHistoryState("weeklyProgramModal");
+
+            const activeDailyIso = document.getElementById("dailyMapDateInput")?.value;
+            if (activeDailyIso) {
+                const [y, m, d] = activeDailyIso.split("-").map(n => parseInt(n, 10));
+                hwCurrentMonday = hwGetMonday(new Date(y, (m || 1) - 1, d || 1));
+            } else {
+                hwCurrentMonday = hwGetMonday(new Date());
+            }
+
+            const statusEl = document.getElementById("hwStatus");
+            statusEl.style.display = "block";
+            statusEl.textContent = "Haftalık muayene verileri yükleniyor...";
+
+            try {
+                await ensureSourceInspectionsLoaded(true);
+                hwBuildMmoHistory();
+                statusEl.style.display = "none";
+                renderWeeklyProgram();
+            } catch (err) {
+                statusEl.textContent = "Veri çekilirken hata oluştu: " + err.message;
+                renderWeeklyProgram();
+            }
+        }
+
+        function closeWeeklyProgramModal() {
+            const modal = document.getElementById("weeklyProgramModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            hwIsEditMode = false;
+            modal.classList.remove("hw-edit-mode");
+            document.getElementById("hwBtnToggleEdit")?.classList.remove("bg-emerald-600");
+            document.getElementById("hwEditHint")?.classList.add("hidden");
+            closeHwTipModal();
+        }
+
+        function hwChangeWeek(days) {
+            hwCurrentMonday.setDate(hwCurrentMonday.getDate() + days);
+            renderWeeklyProgram();
+        }
+
+        function hwToggleDetails() {
+            hwAreDetailsVisible = !hwAreDetailsVisible;
+            const modal = document.getElementById("weeklyProgramModal");
+            const btn = document.getElementById("hwBtnToggleDetails");
+            if (hwAreDetailsVisible) {
+                modal.classList.remove("hw-hide-details");
+                btn.textContent = "🙈 Kimlik No / Adres Gizle";
+            } else {
+                modal.classList.add("hw-hide-details");
+                btn.textContent = "👁️ Kimlik No / Adres Göster";
+            }
+        }
+
+        function hwToggleEditMode() {
+            hwIsEditMode = !hwIsEditMode;
+            const modal = document.getElementById("weeklyProgramModal");
+            const btn = document.getElementById("hwBtnToggleEdit");
+            const hint = document.getElementById("hwEditHint");
+
+            if (hwIsEditMode) {
+                modal.classList.add("hw-edit-mode");
+                btn.textContent = "✅ Düzenleme Açık";
+                hint.classList.remove("hidden");
+            } else {
+                modal.classList.remove("hw-edit-mode");
+                btn.textContent = "✏️ Muayene Tipi Düzenle";
+                hint.classList.add("hidden");
+                closeHwTipModal();
+            }
+        }
+
+        function hwOpenTipModal(dateKey, recordKey, item, currentTipCode) {
+            if (!hwIsEditMode) return;
+            hwActiveEditTarget = { dateKey, recordKey, item };
+
+            document.getElementById("hwModalRecordInfo").innerHTML = `
+                <div><b>Tarih:</b> ${dateKey.replaceAll("-", ".")}</div>
+                <div><b>Kimlik No:</b> ${hwCleanStr(item.kimlikNo || recordKey)}</div>
+                <div><b>Bina Adı:</b> ${hwCleanStr(item.binaAdi)}</div>
+                <div><b>Firma:</b> ${hwCleanStr(item.muayeneFirmasi)}</div>
+            `;
+
+            const selectEl = document.getElementById("hwTipSelect");
+            if (currentTipCode === "TK") selectEl.value = "Z TAKİP";
+            else if (currentTipCode === "TSCL") selectEl.value = "TESCİL";
+            else selectEl.value = "PERİYODİK KONTROL";
+
+            const m = document.getElementById("hwTipModal");
+            m.classList.remove("hidden");
+            m.classList.add("flex");
+        }
+
+        function closeHwTipModal() {
+            hwActiveEditTarget = null;
+            const m = document.getElementById("hwTipModal");
+            m.classList.add("hidden");
+            m.classList.remove("flex");
+        }
+
+        async function hwSaveTipToFirebase() {
+            if (!hwActiveEditTarget) return;
+            const { dateKey, recordKey, item } = hwActiveEditTarget;
+            const selectedTip = document.getElementById("hwTipSelect").value;
+            const saveBtn = document.getElementById("hwBtnSaveTip");
+
+            const hadQuotes = typeof item.muayeneTipi === "string" && item.muayeneTipi.startsWith('"') && item.muayeneTipi.endsWith('"');
+            const valueToSend = hadQuotes ? hwFormatFirebaseStr(selectedTip) : selectedTip;
+
+            saveBtn.disabled = true;
+            saveBtn.textContent = "Kaydediliyor...";
+
+            try {
+                const patchUrl = `${SOURCE_INSPECTIONS_BASE_URL}/${encodeURIComponent(dateKey)}/${encodeURIComponent(recordKey)}.json`;
+                const res = await fetch(patchUrl, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ muayeneTipi: valueToSend, manuelTipDuzeltildi: true })
+                });
+                if (!res.ok) throw new Error(`Sunucu yanıtı: ${res.status}`);
+
+                if (!sourceInspectionsByDate[dateKey]) sourceInspectionsByDate[dateKey] = {};
+                if (!sourceInspectionsByDate[dateKey][recordKey]) sourceInspectionsByDate[dateKey][recordKey] = item;
+                sourceInspectionsByDate[dateKey][recordKey].muayeneTipi = valueToSend;
+                sourceInspectionsByDate[dateKey][recordKey].manuelTipDuzeltildi = true;
+
+                hwBuildMmoHistory();
+                renderWeeklyProgram();
+                renderDailyMap();
+                closeHwTipModal();
+                showToast("Muayene tipi güncellendi.");
+            } catch (err) {
+                showToast("Hata: " + err.message, true);
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = "Kaydet";
+            }
+        }
+
+        function renderWeeklyProgram() {
+            const grid = document.getElementById("hwWeekGrid");
+            const weekLabel = document.getElementById("hwWeekLabel");
+            grid.innerHTML = "";
+
+            const visibleDays = [];
+            for (let i = 0; i < 7; i++) {
+                const dayDate = new Date(hwCurrentMonday);
+                dayDate.setDate(hwCurrentMonday.getDate() + i);
+                const dateKey = hwFormatDateKey(dayDate);
+                const dayRecords = sourceInspectionsByDate ? sourceInspectionsByDate[dateKey] : null;
+                const hasRecords = dayRecords && Object.keys(dayRecords).length > 0;
+
+                if ((i === 5 || i === 6) && !hasRecords) continue;
+                visibleDays.push({ index: i, dayDate, dateKey, dayRecords, hasRecords });
+            }
+
+            grid.style.setProperty("--hw-cols", Math.max(visibleDays.length, 1));
+            const lastVisibleDate = visibleDays.length > 0
+                ? visibleDays[visibleDays.length - 1].dayDate
+                : new Date(hwCurrentMonday);
+            weekLabel.textContent = `${hwFormatDisplayDate(hwCurrentMonday)} - ${hwFormatDisplayDate(lastVisibleDate)}`;
+
+            visibleDays.forEach(({ index, dayDate, dateKey, dayRecords, hasRecords }) => {
+                const col = document.createElement("div");
+                const isWeekend = index === 5 || index === 6;
+                col.className = isWeekend ? "hw-day-col weekend" : "hw-day-col";
+
+                const header = document.createElement("div");
+                header.className = "hw-day-header";
+                header.innerHTML = `
+                    <div class="hw-day-name">${HW_DAY_NAMES[index]}</div>
+                    <div class="hw-day-date">${hwFormatDisplayDate(dayDate)}</div>
+                `;
+
+                const body = document.createElement("div");
+                body.className = "hw-day-body";
+
+                if (hasRecords) {
+                    const enrichedList = Object.keys(dayRecords).map(key => {
+                        const item = dayRecords[key] || {};
+                        const tipCode = hwGetTipCode(item, key, dayDate);
+                        return {
+                            key,
+                            item,
+                            tipCode,
+                            firmaPriority: hwGetFirmaPriority(item.muayeneFirmasi),
+                            tipPriority: hwGetTipPriority(tipCode)
+                        };
+                    });
+
+                    enrichedList.sort((a, b) => {
+                        if (a.firmaPriority !== b.firmaPriority) return a.firmaPriority - b.firmaPriority;
+                        if (a.tipPriority !== b.tipPriority) return a.tipPriority - b.tipPriority;
+                        return a.key.localeCompare(b.key, "tr");
+                    });
+
+                    enrichedList.forEach(({ key, item, tipCode }) => {
+                        const firmaClass = hwGetFirmaCardClass(item.muayeneFirmasi);
+                        const binaAdi = hwCleanStr(item.binaAdi);
+                        const tipClass = tipCode === "TK" ? "hw-tip-badge tip-tk" : "hw-tip-badge";
+
+                        const card = document.createElement("div");
+                        card.className = `hw-card ${firmaClass}`;
+                        card.innerHTML = `
+                            <div class="hw-card-top">
+                                <span class="hw-card-id">Kimlik No: ${hwCleanStr(item.kimlikNo || key)}</span>
+                                ${tipCode ? `<span class="${tipClass}">${tipCode}</span>` : ""}
+                            </div>
+                            <div class="hw-card-title">
+                                <span>${binaAdi}</span>
+                                ${tipCode ? `<span class="${tipClass} inline-tip">${tipCode}</span>` : ""}
+                            </div>
+                            <div class="hw-card-address">${hwCleanStr(item.adres)}</div>
+                        `;
+                        card.addEventListener("click", () => hwOpenTipModal(dateKey, key, item, tipCode));
+                        body.appendChild(card);
+                    });
+                } else {
+                    body.innerHTML = `<div class="hw-empty">Kayıt yok</div>`;
+                }
+
+                col.appendChild(header);
+                col.appendChild(body);
+                grid.appendChild(col);
+            });
+        }
+
+        function printWeeklyProgram() {
+            const gridHtml = document.getElementById("hwWeekGrid").innerHTML;
+            const labelText = document.getElementById("hwWeekLabel").textContent;
+            const cols = document.getElementById("hwWeekGrid").style.getPropertyValue("--hw-cols") || "5";
+            const hideDetails = document.getElementById("weeklyProgramModal").classList.contains("hw-hide-details");
+
+            const win = window.open("", "_blank");
+            if (!win) {
+                window.print();
+                return;
+            }
+            win.document.write(`
+                <!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>Haftalık Muayene Programı (${labelText})</title>
+                <style>
+                    body { font-family: system-ui, -apple-system, sans-serif; padding: 12px; color: #0f172a; }
+                    h2 { margin: 0 0 10px 0; font-size: 16px; }
+                    .grid { display: grid; grid-template-columns: repeat(${cols}, 1fr); gap: 8px; }
+                    .hw-day-col { border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; }
+                    .hw-day-header { background: #1e293b; color: #fff; padding: 6px; text-align: center; }
+                    .hw-day-col.weekend .hw-day-header { background: #dc2626; color: #000; }
+                    .hw-day-name { font-weight: 700; font-size: 12px; }
+                    .hw-day-date { font-size: 10px; opacity: .85; }
+                    .hw-day-body { padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+                    .hw-card { border: 1px solid #e2e8f0; border-left: 4px solid #64748b; border-radius: 5px; padding: 6px 8px; font-size: 11px; break-inside: avoid; }
+                    .hw-card.firma-snc { border-left-color: #dc2626; background: #fef2f2; }
+                    .hw-card.firma-mmo { border-left-color: #1e3a8a; background: #eff6ff; }
+                    .hw-card.firma-tse { border-left-color: #38bdf8; background: #f0f9ff; }
+                    .hw-card-top { display: flex; justify-content: space-between; gap: 4px; margin-bottom: 3px; font-size: 9px; color: #64748b; }
+                    .hw-card-title { font-weight: 700; display: flex; justify-content: space-between; gap: 4px; }
+                    .hw-card-address { font-size: 10px; color: #475569; margin-top: 2px; }
+                    .hw-tip-badge { background: #e2e8f0; padding: 1px 5px; border-radius: 3px; font-size: 9px; font-weight: 700; }
+                    .hw-tip-badge.tip-tk { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+                    ${hideDetails ? ".hw-card-top, .hw-card-address { display: none; }" : ".hw-tip-badge.inline-tip { display: none; }"}
+                </style></head><body>
+                <h2>Haftalık Muayene Programı — ${labelText}</h2>
+                <div class="grid">${gridHtml}</div>
+                <script>window.onload = function(){ window.print(); };<\/script>
+                </body></html>
+            `);
+            win.document.close();
+        }
+
+        /* ================= DİĞER İŞLEVLER ================= */
         async function createBuildingFromMatchModal() {
             if (!requireBuildingEditPermission()) return;
 
@@ -806,6 +1803,7 @@
 
                 allBuildings[targetKey] = newBuilding;
                 if (kimlikno) {
+                    await saveKimlikMappingRecord(kimlikno, targetKey);
                     copyToClipboard(kimlikno, "Tanımlama");
                 }
                 closeMatchBuildingModal();
@@ -861,8 +1859,8 @@
             if (dailyViewMode === "map") {
                 mapContainer.classList.remove("hidden");
                 listContainer.classList.add("hidden");
-                btnMap.className = "px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs flex items-center gap-1";
-                btnList.className = "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 flex items-center gap-1";
+                btnMap.className = "px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs flex items-center gap-1 whitespace-nowrap";
+                btnList.className = "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 flex items-center gap-1 whitespace-nowrap";
                 if (sharedMap) {
                     setTimeout(() => {
                         sharedMap.invalidateSize();
@@ -872,26 +1870,16 @@
             } else {
                 mapContainer.classList.add("hidden");
                 listContainer.classList.remove("hidden");
-                btnList.className = "px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs flex items-center gap-1";
-                btnMap.className = "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 flex items-center gap-1";
+                btnList.className = "px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs flex items-center gap-1 whitespace-nowrap";
+                btnMap.className = "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 flex items-center gap-1 whitespace-nowrap";
             }
         }
 
         function extractBuildingFilterTokens(rawText) {
             let cleaned = cleanStr(rawText).toLocaleUpperCase("tr-TR");
             const stopSegments = [
-                "KONUTLARI",
-                ":",
-                "NO:",
-                "NO",
-                "SİTESİ",
-                "SITESI",
-                "EVLERİ",
-                "EVLERI",
-                "APARTMANI",
-                "APT.",
-                "BLOK",
-                "APT"
+                "KONUTLARI", ":", "NO:", "NO", "SİTESİ", "SITESI",
+                "EVLERİ", "EVLERI", "APARTMANI", "APT.", "BLOK", "APT"
             ];
             stopSegments.forEach(seg => {
                 cleaned = cleaned.split(seg).join(" ");
@@ -1002,11 +1990,13 @@
         async function applyMatchedBuilding(buildingKey) {
             if (!buildingKey || !allBuildings[buildingKey]) return;
             const b = allBuildings[buildingKey];
+            const bName = cleanStr(b.isim) || buildingKey;
             const existingKimlik = cleanStr(b.kimlikno);
             const existingAltKimlik = cleanStr(b.kimliknumarası);
             const incomingKimlik = matchModalContext.sourceKimlikNo;
 
             if (incomingKimlik) {
+                await saveKimlikMappingRecord(incomingKimlik, bName);
                 copyToClipboard(incomingKimlik, "Tanımlama");
             }
 
@@ -1628,9 +2618,72 @@
             return { lat, lng };
         }
 
+        function haversineDistanceMeters(a, b) {
+            if (!a || !b) return Infinity;
+            const R = 6371000;
+            const toRad = deg => (deg * Math.PI) / 180;
+            const dLat = toRad(b.lat - a.lat);
+            const dLng = toRad(b.lng - a.lng);
+            const lat1 = toRad(a.lat);
+            const lat2 = toRad(b.lat);
+            const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+            return 2 * R * Math.asin(Math.sqrt(h));
+        }
+
+        function orderEntriesByProximity(entries) {
+            const withCoords = entries.filter(e => Boolean(e.coords));
+            const withoutCoords = entries.filter(e => !e.coords);
+            if (withCoords.length <= 1) return [...withCoords, ...withoutCoords];
+
+            // En kuzeydoğu/başlangıç noktasından başlayarak her adımda en yakın komşuya geç
+            let startIdx = 0;
+            for (let i = 1; i < withCoords.length; i++) {
+                const c = withCoords[i].coords;
+                const best = withCoords[startIdx].coords;
+                if (c.lat > best.lat || (c.lat === best.lat && c.lng < best.lng)) {
+                    startIdx = i;
+                }
+            }
+
+            const ordered = [withCoords.splice(startIdx, 1)[0]];
+            while (withCoords.length > 0) {
+                const current = ordered[ordered.length - 1].coords;
+                let nearestIdx = 0;
+                let nearestDist = haversineDistanceMeters(current, withCoords[0].coords);
+                for (let i = 1; i < withCoords.length; i++) {
+                    const dist = haversineDistanceMeters(current, withCoords[i].coords);
+                    if (dist < nearestDist) {
+                        nearestDist = dist;
+                        nearestIdx = i;
+                    }
+                }
+                ordered.push(withCoords.splice(nearestIdx, 1)[0]);
+            }
+
+            return [...ordered, ...withoutCoords];
+        }
+
         function findBuildingByKimlikOrName(kimlikNo, binaAdi) {
             const normKimlik = normalizeKimlik(kimlikNo);
             if (normKimlik) {
+                const rawMapVal = allKimlikMappings[normKimlik];
+                const mappedName = typeof rawMapVal === "object" && rawMapVal !== null
+                    ? cleanStr(rawMapVal["TANIMLAMA ADI"] || rawMapVal.tanimlamaAdi || rawMapVal.binaAdi)
+                    : cleanStr(rawMapVal);
+
+                if (mappedName) {
+                    const upperMapped = mappedName.toLocaleUpperCase("tr-TR");
+                    if (allBuildings[upperMapped]) {
+                        return { key: upperMapped, data: allBuildings[upperMapped] };
+                    }
+                    for (const bKey of Object.keys(allBuildings)) {
+                        const b = allBuildings[bKey];
+                        if (cleanStr(b.isim).toLocaleUpperCase("tr-TR") === upperMapped) {
+                            return { key: bKey, data: b };
+                        }
+                    }
+                }
+
                 for (const bKey of Object.keys(allBuildings)) {
                     const b = allBuildings[bKey];
                     const k1 = normalizeKimlik(b.kimlikno);
@@ -1663,16 +2716,11 @@
             if (!force && Object.keys(sourceInspectionsByDate).length > 0) {
                 return sourceInspectionsByDate;
             }
-            const res = await fetch(SOURCE_INSPECTIONS_URL);
+            const res = await fetch(`${SOURCE_INSPECTIONS_URL}?t=${Date.now()}`);
             if (!res.ok) throw new Error("Muayene programı alınamadı.");
             const data = await res.json();
             sourceInspectionsByDate = data && typeof data === "object" ? data : {};
             return sourceInspectionsByDate;
-        }
-
-        async function reloadDailyMapData() {
-            await initAndRenderDailyMap(true);
-            showToast("Günlük muayene listesi güncellendi.");
         }
 
         async function initAndRenderDailyMap(forceReload = false) {
@@ -1703,7 +2751,47 @@
             renderDailyMap();
         }
 
-        function startPickingLocationOnMap(buildingKey) {
+        function launchDeviceMapAddressSearch(queryText) {
+            const q = cleanStr(queryText);
+            if (!q) {
+                showToast("Aranacak adres veya bina adı bulunamadı.", true);
+                return;
+            }
+            const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+            window.open(mapsUrl, "_blank");
+        }
+
+        function reopenDeviceMapSearchForPicking() {
+            if (!pickingSearchQuery) {
+                showToast("Aranacak adres bilgisi bulunamadı.", true);
+                return;
+            }
+            launchDeviceMapAddressSearch(pickingSearchQuery);
+        }
+
+        async function pasteCoordsFromClipboard() {
+            if (!pickingBuildingKey) return;
+            try {
+                const txt = navigator.clipboard && navigator.clipboard.readText
+                    ? await navigator.clipboard.readText()
+                    : "";
+                const parsed = parseCoordinates(txt);
+                if (!parsed) {
+                    showToast("Panoda geçerli 'enlem, boylam' koordinatı bulunamadı.", true);
+                    return;
+                }
+                setDailyViewMode("map");
+                setTimeout(() => {
+                    sharedMap.invalidateSize();
+                    setPickedCoordinatePoint(parsed.lat, parsed.lng, true);
+                    showToast(`Koordinat yapıştırıldı: ${parsed.lat}, ${parsed.lng}`);
+                }, 120);
+            } catch (_) {
+                showToast("Pano okunamadı. Haritada noktaya dokunun veya pini sürükleyin.", true);
+            }
+        }
+
+        function startPickingLocationOnMap(buildingKey, searchAddressQuery = "") {
             if (!requireBuildingEditPermission()) return;
             if (!buildingKey || !allBuildings[buildingKey]) {
                 showToast("Bu kayıt için bina kaydı bulunamadı.", true);
@@ -1713,23 +2801,32 @@
                 initAndRenderDailyMap(false);
             }
 
-            setDailyViewMode("map");
+            const b = allBuildings[buildingKey];
+            const bName = cleanStr(b.isim) || buildingKey;
+            const queryText = cleanStr(searchAddressQuery) || cleanStr(b.adres) || bName;
+
             pickingBuildingKey = buildingKey;
+            pickingSearchQuery = queryText;
             pickedCoords = null;
             if (pickMarker && sharedMap) {
                 sharedMap.removeLayer(pickMarker);
                 pickMarker = null;
             }
 
-            const bName = cleanStr(allBuildings[buildingKey].isim) || buildingKey;
             document.getElementById("mapPickTargetName").textContent = bName;
             document.getElementById("mapPickCoordsPreview").textContent = "Haritada bir noktaya dokunun";
+            document.getElementById("mapPickAddressHint").textContent = queryText ? `Aranan Adres: ${queryText}` : "";
             document.getElementById("btnSavePickedLocation").disabled = true;
             document.getElementById("mapPickBanner").classList.remove("hidden");
 
+            setDailyViewMode("map");
             sharedMap.getContainer().style.cursor = "crosshair";
             setTimeout(() => sharedMap.invalidateSize(), 120);
-            showToast(`${bName} için haritada konum seçin.`);
+
+            if (queryText) {
+                launchDeviceMapAddressSearch(queryText);
+            }
+            showToast(`${bName} için haritada adres arandı.`);
         }
 
         function setPickedCoordinatePoint(lat, lng, shouldPan = false) {
@@ -1763,6 +2860,7 @@
 
         function cancelMapLocationPick() {
             pickingBuildingKey = null;
+            pickingSearchQuery = "";
             pickedCoords = null;
             if (pickMarker && sharedMap) {
                 sharedMap.removeLayer(pickMarker);
@@ -1772,6 +2870,7 @@
                 sharedMap.getContainer().style.cursor = "";
             }
             document.getElementById("mapPickBanner").classList.add("hidden");
+            document.getElementById("mapPickAddressHint").textContent = "";
             document.getElementById("btnSavePickedLocation").disabled = true;
         }
 
@@ -1798,6 +2897,7 @@
                 if (selectedKey === bKey) {
                     const editKonum = document.getElementById("edit_konum");
                     if (editKonum) editKonum.value = konumStr;
+                    selectBuilding(bKey);
                 }
                 cancelMapLocationPick();
                 renderDailyMap();
@@ -1832,21 +2932,14 @@
             const dateKey = toDateKeyFromInput(isoDate);
             const dayRecords = sourceInspectionsByDate[dateKey] || {};
             const sidebarEl = document.getElementById("dailyMapSidebarList");
-            const statsEl = document.getElementById("dailyMapStats");
 
             const recordKeys = Object.keys(dayRecords);
             if (recordKeys.length === 0) {
-                if (statsEl) statsEl.textContent = "0 Konum";
                 sidebarEl.innerHTML = `<div class="p-6 text-center text-slate-400 text-sm">${dateKey.replaceAll("-",".")} tarihinde muayene kaydı yok.</div>`;
                 return;
             }
 
-            const boundsPoints = [];
-            const routeLinePoints = [];
-            let locatedCount = 0;
-            let pinCounter = 0;
-
-            const cardsHtml = recordKeys.map((recKey, idx) => {
+            const preparedEntries = recordKeys.map((recKey, idx) => {
                 const rec = dayRecords[recKey] || {};
                 const kimlikNo = cleanStr(rec.kimlikNo || rec.kimlikno || recKey);
                 const binaAdiKaynak = cleanStr(rec.binaAdi);
@@ -1861,8 +2954,42 @@
                     ? (cleanStr(matchedBuilding.data.kimlikno) || cleanStr(matchedBuilding.data.kimliknumarası) || kimlikNo)
                     : kimlikNo;
 
+                return {
+                    recKey,
+                    rawIdx: idx,
+                    rec,
+                    kimlikNo,
+                    binaAdiKaynak,
+                    firma,
+                    tip,
+                    adresKaynak,
+                    matchedBuilding,
+                    targetName,
+                    coords,
+                    displayKimlik
+                };
+            });
+
+            const sortedEntries = orderEntriesByProximity(preparedEntries);
+
+            const boundsPoints = [];
+            const routeLinePoints = [];
+            let pinCounter = 0;
+
+            const cardsHtml = sortedEntries.map((entry, sortedIdx) => {
+                const {
+                    firma,
+                    tip,
+                    adresKaynak,
+                    matchedBuilding,
+                    targetName,
+                    binaAdiKaynak,
+                    kimlikNo,
+                    coords,
+                    displayKimlik
+                } = entry;
+
                 if (coords) {
-                    locatedCount++;
                     pinCounter++;
                     const currentPinNumber = pinCounter;
 
@@ -1894,12 +3021,12 @@
                             </div>
                         `);
 
-                    mapMarkersByIndex[idx] = { marker, coords };
+                    mapMarkersByIndex[sortedIdx] = { marker, coords };
                     boundsPoints.push([coords.lat, coords.lng]);
                     routeLinePoints.push([coords.lat, coords.lng]);
 
                     return `
-                        <div onclick="focusMapPin(${idx})" class="p-3.5 rounded-xl bg-white border border-slate-200 active:bg-sky-50 flex items-center justify-between gap-2 shadow-2xs">
+                        <div onclick="focusMapPin(${sortedIdx})" class="p-3.5 rounded-xl bg-white border border-slate-200 active:bg-sky-50 flex items-center justify-between gap-2 shadow-2xs">
                             <div class="min-w-0">
                                 <div class="font-bold text-sm text-slate-800 truncate">
                                     <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] font-bold mr-1.5">${currentPinNumber}</span>
@@ -1914,10 +3041,12 @@
                     `;
                 } else {
                     const effectiveAddr = adresKaynak || cleanStr(matchedBuilding?.data?.adres) || "";
+                    const searchQuery = effectiveAddr || binaAdiKaynak || targetName || "";
                     const safeBKey = matchedBuilding ? matchedBuilding.key.replace(/'/g, "\\'") : "";
                     const safeSourceName = (binaAdiKaynak || targetName).replace(/'/g, "\\'");
                     const safeKimlik = (kimlikNo || "").replace(/'/g, "\\'");
                     const safeAddr = (effectiveAddr || "").replace(/'/g, "\\'").replace(/\r?\n/g, " ");
+                    const safeQuery = searchQuery.replace(/'/g, "\\'").replace(/\r?\n/g, " ");
 
                     return `
                         <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
@@ -1936,7 +3065,7 @@
                                         <i class="fa-solid fa-wand-magic-sparkles"></i> Benzer Bina Seç
                                     </button>
                                 ` : `
-                                    <button type="button" onclick="startPickingLocationOnMap('${safeBKey}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 active:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1">
+                                    <button type="button" onclick="startPickingLocationOnMap('${safeBKey}', '${safeQuery}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 active:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1">
                                         <i class="fa-solid fa-map-pin"></i> Haritadan Çek
                                     </button>
                                     <button type="button" onclick="editBuildingFromMap('${safeBKey}')" class="px-2.5 py-1.5 rounded-lg bg-white active:bg-slate-100 text-slate-800 border border-amber-300 text-xs font-bold flex items-center gap-1">
@@ -1962,7 +3091,6 @@
                 sharedMap.fitBounds(boundsPoints, { padding: [35, 35], maxZoom: 17 });
             }
 
-            if (statsEl) statsEl.textContent = `${locatedCount}/${recordKeys.length} Konum`;
             sidebarEl.innerHTML = cardsHtml.join("");
         }
 
@@ -2013,15 +3141,8 @@
 
         function parseInspectionExtras(item) {
             if (!Array.isArray(item)) {
-                return {
-                    aramaVar: false,
-                    aramaNot: "",
-                    anlasmaVar: false,
-                    anlasmaNot: "",
-                    anlasmaRenk: ""
-                };
+                return { aramaVar: false, aramaNot: "", anlasmaVar: false, anlasmaNot: "", anlasmaRenk: "" };
             }
-
             if (item[14] && typeof item[14] === "object") {
                 return {
                     aramaVar: Boolean(item[13] ?? item[14].aramaVar),
@@ -2031,7 +3152,6 @@
                     anlasmaRenk: cleanStr(item[8] || item[14].anlasmaRenk).toUpperCase()
                 };
             }
-
             const aramaVar = Boolean(item[11]);
             const aramaNot = cleanStr(item[12]);
             const anlasmaVar = Boolean(item[13]);
@@ -2161,24 +3281,17 @@
                 document.getElementById("statDuplicate").textContent = dupCount;
                 document.getElementById("statUnmatched").textContent = unmatchedCount;
 
-                previewList.innerHTML = itemsToTransfer.length === 0
-                    ? `<div class="p-6 text-center text-slate-400">Kaynakta muayene kaydı bulunamadı.</div>`
-                    : itemsToTransfer.slice(0, 120).map(item => {
-                        const badge = item.status === "new"
-                            ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold shrink-0">Yeni</span>`
-                            : item.status === "duplicate"
-                                ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold shrink-0">Mevcut</span>`
-                                : `<span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-semibold shrink-0">Yok</span>`;
-                        return `
-                            <div class="p-2.5 flex items-center justify-between gap-2">
-                                <div class="min-w-0">
-                                    <div class="font-bold text-slate-800 truncate">${item.date} • ${item.binaAdi || "-"}</div>
-                                    <div class="text-slate-500 truncate">Tanımlama: ${item.kimlikNo || "-"} • ${item.tur}</div>
-                                </div>
-                                ${badge}
+                previewList.innerHTML = pendingTransferPlan.length === 0
+                    ? `<div class="p-6 text-center text-slate-400">Aktarılacak yeni kayıt bulunamadı.</div>`
+                    : pendingTransferPlan.slice(0, 120).map(item => `
+                        <div class="p-2.5 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800 truncate">${item.date} • ${item.binaAdi || "-"}</div>
+                                <div class="text-slate-500 truncate">Tanımlama: ${item.kimlikNo || "-"} • ${item.tur}</div>
                             </div>
-                        `;
-                    }).join("");
+                            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold shrink-0">Yeni</span>
+                        </div>
+                    `).join("");
 
                 confirmBtn.disabled = pendingTransferPlan.length === 0;
                 if (pendingTransferPlan.length === 0) progressText.textContent = "Aktarılacak yeni kayıt yok.";
@@ -2238,6 +3351,7 @@
             statusEl.className = 'text-[11px] px-2 py-1 rounded-full bg-slate-800 text-amber-400 flex items-center gap-1';
 
             try {
+                await fetchKimlikMappingsFromFirebase();
                 const res = await fetch(`${DB_URL}.json`);
                 if (!res.ok) throw new Error("Firebase bağlantı hatası");
                 allBuildings = (await res.json()) || {};
@@ -2353,14 +3467,24 @@
                 count++;
                 const isSelected = selectedKey === key;
                 const tagClass = lastTag ? `etiket-${lastTag}` : 'etiket-BOS';
+                const safeKey = key.replace(/'/g, "\\'");
+                const groupCount = getGroupMembers(key).length;
 
                 const item = document.createElement('div');
                 item.className = `px-4 py-3.5 cursor-pointer active:bg-blue-50 transition ${isSelected ? 'bg-blue-50 border-l-4 border-blue-600' : ''}`;
                 item.onclick = () => selectBuilding(key);
                 item.innerHTML = `
                     <div class="flex justify-between items-start gap-2">
-                        <h4 class="font-semibold text-[15px] text-slate-900 leading-snug">${name}</h4>
-                        ${lastTag ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded ${tagClass} shrink-0">${lastTag}</span>` : ''}
+                        <div class="min-w-0 flex-1">
+                            <h4 class="font-semibold text-[15px] text-slate-900 leading-snug truncate">${name}</h4>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${lastTag ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded ${tagClass}">${lastTag}</span>` : ''}
+                            <button type="button" onclick="openGroupSwitcherModal('${safeKey}', event)" title="Grup Asansörler (${groupCount > 1 ? groupCount : 'Grup'})"
+                                    class="w-7 h-7 rounded-full border ${groupCount > 1 ? 'border-purple-300 bg-purple-50 text-purple-700' : 'border-slate-200 bg-slate-50 text-slate-500'} active:bg-purple-200 flex items-center justify-center transition">
+                                <i class="fa-solid fa-ellipsis text-xs"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="flex items-center justify-between mt-1.5 text-xs text-slate-500">
                         <span class="font-mono"><i class="fa-solid fa-id-card text-slate-400 mr-1"></i>${cleanStr(b.kimlikno) || 'Tanımlama Yok'}</span>
@@ -2391,6 +3515,7 @@
             const phone = cleanStr(b.telefon);
             const description = cleanStr(b.açıklama) || "-";
             const lastTag = getLastTag(b);
+            const groupMembers = getGroupMembers(key);
 
             document.getElementById('viewTitle').innerText = name;
             document.getElementById('viewKimlikBadge').innerText = `Tanımlama: ${kimlikNo}`;
@@ -2399,6 +3524,14 @@
             document.getElementById('viewManagerName').innerText = manager;
             document.getElementById('viewManagerPhone').innerText = phone || "-";
             document.getElementById('viewDescriptionText').innerText = description;
+
+            const groupBadge = document.getElementById('viewGroupBadge');
+            if (groupMembers.length > 1) {
+                groupBadge.innerText = `GRUP (${groupMembers.length} ASANSÖR)`;
+                groupBadge.classList.remove('hidden');
+            } else {
+                groupBadge.classList.add('hidden');
+            }
 
             const tagBadge = document.getElementById('viewLastTagBadge');
             if (lastTag) {
@@ -2411,11 +3544,19 @@
 
             const coords = parseCoordinates(b.konum);
             const mapBtn = document.getElementById('mapLinkBtn');
+            mapBtn.classList.remove('hidden');
             if (coords) {
                 mapBtn.href = `https://www.google.com/maps?q=${coords.lat},${coords.lng}`;
-                mapBtn.classList.remove('hidden');
+                mapBtn.onclick = null;
+                mapBtn.title = "Konuma Git";
             } else {
-                mapBtn.classList.add('hidden');
+                const searchText = cleanStr(b.adres) || name;
+                mapBtn.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(searchText)}`;
+                mapBtn.onclick = (ev) => {
+                    ev.preventDefault();
+                    launchDeviceMapAddressSearch(searchText);
+                };
+                mapBtn.title = "Haritada Adres Ara";
             }
 
             const callBtn = document.getElementById('callManagerBtn');
@@ -2431,7 +3572,7 @@
                 const el = document.getElementById(`edit_${f}`);
                 if (el) el.value = cleanStr(b[f]);
             });
-            if (!document.getElementById('edit_isim').value) document.getElementById('edit_isim').value = key;
+            if (!document.getElementById('edit_isim').value) document.getElementById('edit_isim').value = name;
             syncRegionSelectWithValue(document.getElementById('edit_bölge').value);
 
             applyRolePermissions();
@@ -2518,25 +3659,88 @@
             e.preventDefault();
             if (!requireBuildingEditPermission()) return;
             if (!selectedKey) return;
+
+            const newBuildingName = cleanStr(document.getElementById('edit_isim').value).toLocaleUpperCase("tr-TR");
+            if (!newBuildingName) {
+                showToast("Bina adı boş bırakılamaz.", true);
+                return;
+            }
+
+            const duplicateOtherKey = Object.keys(allBuildings).find(k => {
+                if (k === selectedKey) return false;
+                const otherName = (cleanStr(allBuildings[k]?.isim) || k).toLocaleUpperCase("tr-TR");
+                return otherName === newBuildingName || k.toLocaleUpperCase("tr-TR") === newBuildingName;
+            });
+
+            if (duplicateOtherKey) {
+                const proceedDuplicate = confirm(`"${newBuildingName}" adında başka bir bina kaydı zaten mevcut (${duplicateOtherKey}). Yine de kaydetmek istiyor musunuz?`);
+                if (!proceedDuplicate) return;
+            }
+
             const btn = document.getElementById('saveBuildingBtn');
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Kaydediliyor...';
 
-            const fields = ['isim', 'bölge', 'kimlikno', 'kimliknumarası', 'yönetici', 'telefon', 'vergi_no', 'email', 'konum', 'ücret', 'borç', 'adres', 'açıklama'];
-            const payload = {};
+            const oldKey = selectedKey;
+            const fields = ['bölge', 'kimlikno', 'kimliknumarası', 'yönetici', 'telefon', 'vergi_no', 'email', 'konum', 'ücret', 'borç', 'adres', 'açıklama'];
+            const existingBuildingData = { ...allBuildings[oldKey] };
+            const payload = { isim: encodeStr(newBuildingName) };
             fields.forEach(f => payload[f] = encodeStr(document.getElementById(`edit_${f}`).value));
 
+            const effectiveKimlik = cleanStr(document.getElementById('edit_kimlikno').value) || cleanStr(document.getElementById('edit_kimliknumarası').value);
+            if (effectiveKimlik) {
+                await saveKimlikMappingRecord(effectiveKimlik, newBuildingName);
+            }
+
             try {
-                const res = await fetch(`${DB_URL}/${encodeURIComponent(selectedKey)}.json`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                if (!res.ok) throw new Error("Kayıt başarısız");
-                Object.assign(allBuildings[selectedKey], payload);
+                let finalKey = oldKey;
+                const oldNameUpper = (cleanStr(existingBuildingData.isim) || oldKey).toLocaleUpperCase("tr-TR");
+
+                if (oldKey !== newBuildingName && oldKey === oldNameUpper && !allBuildings[newBuildingName]) {
+                    const mergedRecord = { ...existingBuildingData, ...payload };
+                    const putRes = await fetch(`${DB_URL}/${encodeURIComponent(newBuildingName)}.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(mergedRecord)
+                    });
+                    if (!putRes.ok) throw new Error("Yeni bina adı kaydedilemedi");
+
+                    await fetch(`${DB_URL}/${encodeURIComponent(oldKey)}.json`, { method: 'DELETE' });
+                    delete allBuildings[oldKey];
+                    allBuildings[newBuildingName] = mergedRecord;
+                    finalKey = newBuildingName;
+                    selectedKey = finalKey;
+
+                    const updatedGroupKeys = Object.keys(allBuildings).filter(k => parseGroupList(allBuildings[k]?.grup).includes(oldKey));
+                    if (updatedGroupKeys.length > 0) {
+                        for (const gk of updatedGroupKeys) {
+                            const gArr = parseGroupList(allBuildings[gk].grup).map(item => item === oldKey ? finalKey : item);
+                            allBuildings[gk].grup = JSON.stringify(Array.from(new Set(gArr)));
+                            await fetch(`${DB_URL}/${encodeURIComponent(gk)}.json`, {
+                                method: 'PATCH',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ grup: allBuildings[gk].grup })
+                            });
+                        }
+                    }
+                } else {
+                    const res = await fetch(`${DB_URL}/${encodeURIComponent(oldKey)}.json`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) throw new Error("Kayıt başarısız");
+                    Object.assign(allBuildings[oldKey], payload);
+                }
+
+                const groupMembers = getGroupMembers(finalKey);
+                if (groupMembers.length > 1) {
+                    await syncGroupInfoAcrossMembers(groupMembers);
+                }
+
                 populateRegions();
-                selectBuilding(selectedKey);
-                showToast("Bina bilgileri güncellendi!");
+                selectBuilding(finalKey);
+                showToast("Bina bilgileri ve tanımlama kaydı kaydedildi!");
             } catch (err) {
                 showToast("Hata: " + err.message, true);
             } finally {
@@ -2621,21 +3825,11 @@
             const bName = cleanStr(allBuildings[selectedKey].isim) || selectedKey;
 
             const newRecord = [
-                formattedDate,
-                etiket,
-                tur,
-                notlar,
-                parseInt(day, 10),
-                parseInt(month, 10),
-                parseInt(year, 10),
-                ucret,
-                revizyonEtiket,
-                timestamp,
-                bName,
-                aramaChecked || Boolean(aramaNot),
-                aramaNot,
-                anlasmaChecked || Boolean(anlasmaNot),
-                anlasmaNot
+                formattedDate, etiket, tur, notlar,
+                parseInt(day, 10), parseInt(month, 10), parseInt(year, 10),
+                ucret, revizyonEtiket, timestamp, bName,
+                aramaChecked || Boolean(aramaNot), aramaNot,
+                anlasmaChecked || Boolean(anlasmaNot), anlasmaNot
             ];
 
             const currentList = parseList(allBuildings[selectedKey].muayenelistesi);
@@ -2686,9 +3880,7 @@
             }
 
             try {
-                const res = await fetch(`${DB_URL}/${encodeURIComponent(targetKey)}.json`, {
-                    method: "DELETE"
-                });
+                const res = await fetch(`${DB_URL}/${encodeURIComponent(targetKey)}.json`, { method: "DELETE" });
                 if (!res.ok) throw new Error("Bina kaydı silinemedi.");
 
                 delete allBuildings[targetKey];
@@ -2699,13 +3891,8 @@
 
                 populateRegions();
                 filterBuildings();
-                if (sharedMap && sharedMapLayerGroup) {
-                    renderDailyMap();
-                }
-
-                if (isMobileView()) {
-                    switchMobileScreen("buildings");
-                }
+                if (sharedMap && sharedMapLayerGroup) renderDailyMap();
+                if (isMobileView()) switchMobileScreen("buildings");
 
                 showToast(`"${displayName}" bina kaydı silindi.`);
             } catch (err) {
@@ -2755,9 +3942,9 @@
         async function createNewBuilding(e) {
             e.preventDefault();
             if (!requireAdmin()) return;
-            const name = document.getElementById('new_bina_adi').value.trim().toUpperCase();
+            const name = document.getElementById('new_bina_adi').value.trim().toLocaleUpperCase("tr-TR");
             const kimlikno = document.getElementById('new_kimlikno').value.trim();
-            const region = document.getElementById('new_bolge').value.trim().toUpperCase();
+            const region = document.getElementById('new_bolge').value.trim().toLocaleUpperCase("tr-TR");
             const address = document.getElementById('new_adres').value.trim();
 
             if (!name) return;
@@ -2782,6 +3969,9 @@
                 });
                 if (!res.ok) throw new Error("Bina oluşturulamadı");
                 allBuildings[name] = newBuilding;
+                if (kimlikno) {
+                    await saveKimlikMappingRecord(kimlikno, name);
+                }
                 closeNewBuildingModal();
                 populateRegions();
                 selectBuilding(name);
@@ -2857,11 +4047,8 @@
                 const deltaY = touchEndY - touchStartY;
 
                 if (Math.abs(deltaX) > 65 && Math.abs(deltaX) > Math.abs(deltaY) * 1.4) {
-                    if (deltaX < 0) {
-                        shiftDailyMapDate(1);
-                    } else {
-                        shiftDailyMapDate(-1);
-                    }
+                    if (deltaX < 0) shiftDailyMapDate(1);
+                    else shiftDailyMapDate(-1);
                 }
             }, { passive: true });
         }
@@ -2877,6 +4064,26 @@
         }
 
         function closeAnyOpenOverlayOrSubView() {
+            const groupModal = document.getElementById("groupSwitcherModal");
+            if (groupModal && !groupModal.classList.contains("hidden")) {
+                closeGroupSwitcherModal();
+                return true;
+            }
+            const hwTip = document.getElementById("hwTipModal");
+            if (hwTip && !hwTip.classList.contains("hidden")) {
+                closeHwTipModal();
+                return true;
+            }
+            const hwModal = document.getElementById("weeklyProgramModal");
+            if (hwModal && !hwModal.classList.contains("hidden")) {
+                closeWeeklyProgramModal();
+                return true;
+            }
+            const datePickerModal = document.getElementById("dailyDatePickerModal");
+            if (datePickerModal && !datePickerModal.classList.contains("hidden")) {
+                closeDailyDateDayPicker();
+                return true;
+            }
             const matchModal = document.getElementById("matchBuildingModal");
             if (matchModal && !matchModal.classList.contains("hidden")) {
                 closeMatchBuildingModal();
