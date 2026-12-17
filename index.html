@@ -419,7 +419,7 @@
                                     <div>
                                         <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Konum (Enlem, Boylam)</label>
                                         <div class="flex gap-2">
-                                            <input type="text" id="edit_konum" placeholder="40.9102 , 38.3348" class="flex-1 px-3 py-2.5 border border-slate-300 rounded-xl">
+                                            <input type="text" id="edit_konum" onblur="normalizeEditKonumInput()" placeholder="40.9102 , 38.3348" class="flex-1 px-3 py-2.5 border border-slate-300 rounded-xl">
                                             <button type="button" id="btnFillGps" onclick="fillCurrentGpsLocation()" class="px-3.5 py-2.5 bg-sky-100 active:bg-sky-200 text-sky-700 rounded-xl font-semibold text-xs shrink-0 flex items-center gap-1.5" title="Telefon GPS Konumunu Al">
                                                 <i class="fa-solid fa-crosshairs"></i> GPS
                                             </button>
@@ -474,7 +474,6 @@
 
         <!-- EKRAN 3: Günlük Muayene Haritası / Listesi -->
         <section id="viewDailyMap" class="hidden flex-1 flex-col h-full w-full bg-white">
-            <!-- En Üst Tarih, Gün ve Liste/Harita Mod Satırı -->
             <div class="px-3 py-2 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
                 <button type="button" onclick="openDailyDateDayPicker()" class="flex items-center gap-2 shrink-0 text-left bg-slate-800/90 active:bg-slate-700 px-2.5 py-1.5 rounded-xl border border-slate-700/80 transition" title="Tarih ve Gün Seç">
                     <i class="fa-regular fa-calendar-days text-sky-400 text-sm shrink-0"></i>
@@ -494,7 +493,6 @@
             </div>
             <input type="date" id="dailyMapDateInput" onchange="handleDailyDateChange()" class="hidden">
 
-            <!-- Haritadan Konum Çekme Aktif Durum Çubuğu -->
             <div id="mapPickBanner" class="hidden px-3 py-2 bg-amber-100 border-b border-amber-300 text-amber-950 text-xs flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <div class="min-w-0 flex-1">
                     <b id="mapPickTargetName" class="font-extrabold">Bina</b> için haritaya dokunun, pin sürükleyin veya koordinat yapıştırın:
@@ -517,12 +515,10 @@
                 </div>
             </div>
 
-            <!-- Tam Ekran Google Uydu Haritası -->
             <div id="dailyMapContainer" class="hidden flex-1 w-full relative">
                 <div id="dailySharedMap" class="w-full h-full z-0"></div>
             </div>
 
-            <!-- Tam Ekran Günlük Liste -->
             <div id="dailyMapSidebarList" class="flex-1 overflow-y-auto p-3 bg-slate-50 space-y-2 pb-20"></div>
         </section>
 
@@ -551,7 +547,7 @@
                         </div>
                         <div>
                             <h3 class="font-bold text-slate-900">Yeni Bina Ekle</h3>
-                            <p class="text-xs text-slate-500">Sisteme yeni asansör/bina kaydı oluşturun.</p>
+                            <p class="text-xs text-slate-500">Röleve kabin arşivinden veya manuel olarak yeni bina kaydı oluşturun.</p>
                         </div>
                     </div>
                     <button onclick="openNewBuildingModal()" class="w-full py-3 bg-emerald-600 active:bg-emerald-700 text-white font-semibold rounded-xl text-sm flex items-center justify-center gap-2">
@@ -958,30 +954,58 @@
         </div>
     </div>
 
-    <!-- Bottom-Sheet Modal: Yeni Bina Ekle -->
-    <div id="newBuildingModal" class="fixed inset-0 bg-slate-900/65 hidden items-end sm:items-center justify-center z-50">
-        <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
-            <div class="px-5 py-4 bg-slate-900 text-white flex justify-between items-center">
-                <h3 class="font-bold text-base">Yeni Bina Oluştur</h3>
+    <!-- Bottom-Sheet Modal: Yeni Bina Ekle (Röleve Arşivi Destekli) -->
+    <div id="newBuildingModal" class="fixed inset-0 bg-slate-900/65 hidden items-end sm:items-center justify-center z-50 p-2 sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-xl max-w-lg w-full overflow-hidden max-h-[92dvh] flex flex-col">
+            <div class="px-5 py-4 bg-slate-900 text-white flex justify-between items-center shrink-0">
+                <h3 class="font-bold text-base"><i class="fa-solid fa-building-circle-check mr-2 text-emerald-400"></i>Yeni Bina Oluştur</h3>
                 <button onclick="closeNewBuildingModal()" class="w-8 h-8 flex items-center justify-center text-slate-300"><i class="fa-solid fa-xmark text-xl"></i></button>
             </div>
-            <form onsubmit="createNewBuilding(event)" class="p-4 space-y-3.5 safe-bottom">
+            <form onsubmit="createNewBuilding(event)" class="p-4 overflow-y-auto space-y-3 safe-bottom">
+                <!-- Röleve Kabin Arşivinden Seçim -->
+                <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="block text-[11px] font-extrabold text-indigo-900 uppercase">
+                            <i class="fa-solid fa-database mr-1"></i>Röleve Kabin Arşivi Listesi
+                        </label>
+                        <button type="button" onclick="loadRoleveArchiveBuildings(true)" class="text-[11px] font-bold text-indigo-700 hover:underline flex items-center gap-1">
+                            <i class="fa-solid fa-rotate-right"></i> Listeyi Yenile
+                        </button>
+                    </div>
+                    <input type="text" id="roleveArchiveSearch" oninput="renderRoleveArchiveSelect()" placeholder="Arşivdeki binalarda ara (ad, ilçe, kimlikno)..."
+                           class="w-full px-3 py-2 bg-white border border-indigo-200 rounded-xl text-sm">
+                    <select id="roleveArchiveSelect" onchange="applyRoleveArchiveBuilding(this.value)" class="w-full px-3 py-2.5 bg-white border border-indigo-300 rounded-xl text-sm font-medium text-slate-900">
+                        <option value="">-- Röleve Kabin Arşivinden Bina Seçin (Opsiyonel) --</option>
+                    </select>
+                    <p id="roleveArchiveStatus" class="text-[11px] text-indigo-800/80">roleve_kabin_arsiv yükleniyor...</p>
+                </div>
+
                 <div>
                     <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Bina Adı *</label>
-                    <input type="text" id="new_bina_adi" required placeholder="ÖRN: YILDIZ APARTMANI" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl uppercase">
+                    <input type="text" id="new_bina_adi" required placeholder="ÖRN: YILDIZ APARTMANI" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl uppercase font-bold">
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Tanımlama / Kimlik No</label>
-                    <input type="text" id="new_kimlikno" placeholder="ÖRN: 1234567890" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl font-mono">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Bölge *</label>
-                    <input type="text" id="new_bolge" required placeholder="ÖRN: MERKEZ" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl uppercase">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Tanımlama / Kimlik No</label>
+                        <input type="text" id="new_kimlikno" placeholder="ÖRN: 744693425-1" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Bölge / İlçe *</label>
+                        <input type="text" id="new_bolge" required placeholder="ÖRN: MERKEZ veya ESPİYE" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl uppercase">
+                    </div>
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Adres</label>
                     <textarea id="new_adres" rows="2" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl"></textarea>
                 </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Teknik Not / Açıklama</label>
+                    <textarea id="new_aciklama" rows="2" placeholder="Ada, parsel, kapasite, durak, motor/kapı bilgisi..." class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm"></textarea>
+                </div>
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer pt-0.5">
+                    <input type="checkbox" id="new_sync_roleve_archive" class="w-4 h-4 rounded accent-emerald-600">
+                    <span>Seçili/yeni kaydı <b>roleve_kabin_arsiv</b> altına da yaz</span>
+                </label>
                 <div class="grid grid-cols-2 gap-2.5 pt-2">
                     <button type="button" onclick="closeNewBuildingModal()" class="py-3 text-sm text-slate-600 bg-slate-100 rounded-xl">İptal</button>
                     <button type="submit" class="py-3 text-sm font-semibold bg-emerald-600 text-white rounded-xl">Oluştur</button>
@@ -1003,11 +1027,37 @@
         const USERS_URL = `${DB_ROOT_URL}/LiftMaintenanceAdmin/ayarlar/kullanicilar.json`;
         const SOURCE_INSPECTIONS_BASE_URL = "https://gasolinemonitor.firebaseio.com/muayeneler";
         const SOURCE_INSPECTIONS_URL = `${SOURCE_INSPECTIONS_BASE_URL}.json`;
+        const ROLEVE_ARCHIVE_URL = "https://kabinler.firebaseio.com/roleve_kabin_arsiv.json";
         const SESSION_STORAGE_KEY = "liftmaintenance_session_v1";
+
+        // Verilen roleve_kabin_arsiv JSON listesinden yerleşik kayıtlar (ağ/CORS fallback için)
+        const EMBEDDED_ROLEVE_ARCHIVE = {
+          " YAVUZKAN FINDIK ": { "ilçe": "\"BULANCAK\"" },
+          "2A İNŞAAT A BLOK": { "ilçe": "\"MERKEZ\"", "mahalle": "\"AYDINLAR MAH.\"", "sokak": "\"GAZİ MUSTAFA KEMAL BULVAR\"", "kapıno": "\"252\"", "ada": "\"2043\"", "parsel": "\"1\"", "kapasite": "\"750\"", "duraksayısı": "\"5\"" },
+          "2A İNŞAAT B BLOK": { "ilçe": "\"MERKEZ\"", "mahalle": "\"AYDINLAR MAH.\"", "sokak": "\"GAZİ MUSTAFA KEMAL BULVAR\"", "kapıno": "\"252-1\"", "ada": "\"2043\"", "parsel": "\"1\"", "kapasite": "\"750\"", "duraksayısı": "\"5\"" },
+          "2A İNŞAAT C BLOK": { "ilçe": "\"MERKEZ\"", "mahalle": "\"AYDINLAR MAH.\"", "sokak": "\"GAZİ MUSTAFA KEMAL BULVAR\"", "kapıno": "\"252-2\"", "ada": "\"2043\"", "parsel": "\"1\"", "kapasite": "\"750\"", "duraksayısı": "\"5\"" },
+          "A SÜLEYMANOĞLU DİĞER ": { "ilçe": "\"TİREBOLU\"", "mahalle": "\"DEMİRCİ MAH.\"", "sokak": "\"AKMAZ 6 SK.\"", "kapıno": "\"10\"", "kimlikno": "\"256721242-1\"", "ada": "\"224\"", "parsel": "\"10\"", "kapasite": "\"750\"", "duraksayısı": "\"6\"" },
+          "A SÜLEYMANOĞLU OKUL": { "ilçe": "\"TİREBOLU\"", "mahalle": "\"DEMİRCİ MAH.\"", "sokak": "\"AKMAZ 6 SK.\"", "kapıno": "\"10-1\"", "kimlikno": "\"651414732-1\"", "ada": "\"224\"", "parsel": "\"10\"", "kapasite": "\"750\"", "duraksayısı": "\"6\"" },
+          "ABDÜLKADİR BEKTAŞ": { "ilçe": "\"MERKEZ\"", "mahalle": "\"GEDİKKAYA MAH.\"", "sokak": "\"ÇAĞLA SK.\"", "kapıno": "\"22\"", "ada": "\"1902\"", "parsel": "\"1\"", "kapasite": "\"1125\"", "duraksayısı": "\"9\"" },
+          "ABİDİN TİRYAKİ": { "ilçe": "\"ESPİYE\"", "mahalle": "\"ÇAM MAH.\"", "sokak": "\"BÜLBÜL SK.\"", "kapıno": "\"10\"", "kimlikno": "\"744693425-1\"", "konum": "\"40.94752,38.71709\"", "ada": "\"520\"", "parsel": "\"6\"", "kapasite": "\"750\"", "duraksayısı": "\"7\"" },
+          "ADNAN KARA ESPİYE": { "ilçe": "\"ESPİYE\"", "mahalle": "\"ADABÜK MAH.\"", "sokak": "\"MARAŞAL FEVZİ ÇAKMAK CAD.\"", "kapıno": "\"31\"", "kimlikno": "\"616237186-1\"", "ada": "\"701\"", "parsel": "\"16\"", "kapasite": "\"750\"", "duraksayısı": "\"8\"" },
+          "ADNAN KARA HAMAM": { "ilçe": "\"MERKEZ\"", "mahalle": "\"ÇINARLAR MAH. \"", "sokak": "\"İNİŞ SK.\"", "kapıno": "\"1\"", "kimlikno": "\"416322139-1\"", "ada": "\"128\"", "parsel": "\"53\"", "kapasite": "\"750\"", "duraksayısı": "\"6\"" },
+          "AFTA DEFACTO ": { "ilçe": "\"MERKEZ\"", "mahalle": "\"ÇITLAKKALE MAH.\"", "sokak": "\"İNÖNÜ CAD.\"", "kapıno": "\"163D\"", "kimlikno": "\"500631460-1\"", "ada": "\"804\"", "parsel": "\"7\"", "kapasite": "\"750\"", "duraksayısı": "\"3\"" },
+          "AHMET BÖLÜK AKSU": { "ilçe": "\"MERKEZ\"", "mahalle": "\"AKSU MAH.\"", "sokak": "\"SELİN SK.\"", "kapıno": "\"16\"", "kimlikno": "\"752202952-1\"", "konum": "\"40.90756,38.42433\"", "ada": "\"442\"", "parsel": "\"119\"", "kapasite": "\"630\"", "duraksayısı": "\"6\"" },
+          "AHMET EMÜR": { "ilçe": "\"KEŞAP\"", "mahalle": "\"BOZKURT MAH.\"", "sokak": "\"NAMIK KEMAL 2 SK.\"", "kapıno": "\"5\"", "kimlikno": "\"135971042-1\"", "ada": "\"46\"", "parsel": "\"7\"", "kapasite": "\"750\"", "duraksayısı": "\"6\"" },
+          "AHMET GEZMİŞ ": { "ilçe": "\"KEŞAP\"", "mahalle": "\"FINDIKLI MAH.\"", "sokak": "\"ŞHT. ADNAN ZIVALIOĞLU CAD.\"", "kapıno": "\"26\"", "kimlikno": "\"581878485-1\"", "ada": "\"85\"", "parsel": "\"48\"", "kapasite": "\"750\"", "duraksayısı": "\"6\"" },
+          "AKKAR SAĞ TARAF": { "ilçe": "\"MERKEZ\"", "mahalle": "\"ERİKLİMAN MAH.\"", "sokak": "\"169 NOLU SK.\"", "kapıno": "\"5-1\"", "ada": "\"1757\"", "parsel": "\"7\"", "kapasite": "\"750\"", "duraksayısı": "\"7\"" },
+          "AKKAR SOL TARAF": { "ilçe": "\"MERKEZ\"", "mahalle": "\"ERİKLİMAN MAH.\"", "sokak": "\"169 NOLU SK.\"", "kapıno": "\"5\"", "ada": "\"1757\"", "parsel": "\"7\"", "kapasite": "\"750\"", "duraksayısı": "\"7\"" },
+          "ALTINPOST 753 7": { "ilçe": "\"MERKEZ\"", "mahalle": "\"TEYYAREDÜZÜ MAH.\"", "sokak": "\"191 NOLU SK.\"", "kapıno": "\"15\"", "kimlikno": "\"774289318-1\"", "ada": "\"753\"", "parsel": "\"7\"", "kapasite": "\"750\"", "duraksayısı": "\"7\"" },
+          "ALTINPOST AKSU": { "ilçe": "\"MERKEZ\"", "mahalle": "\"AKSU MAH.\"", "sokak": "\"KÜBRA SOK.\"", "kapıno": "\"11-13\"", "konum": "\"40.9009,38.4379\"", "ada": "\"711\"", "parsel": "\"35\"", "kapasite": "\"750\"", "duraksayısı": "\"6\"" },
+          "ALTINPOST TEPE SAG": { "ilçe": "\"MERKEZ\"", "mahalle": "\"TEYYAREDÜZÜ MAH.\"", "sokak": "\"ŞHT. ER YILMAZ MINDIZ SK.\"", "kapıno": "\"27\\/1\"", "kimlikno": "\"921819348-1\"", "ada": "\"1576\"", "parsel": "\"107\"", "kapasite": "\"750\"", "duraksayısı": "\"11\"" },
+          "ALTUĞ KARAİBRAHİM": { "ilçe": "\"BULANCAK\"", "mahalle": "\"BURUNUCU KÖYÜ \"", "sokak": "\"KONAKYANI KÜMEEVLER \"", "kapıno": "\"90-1\"", "kimlikno": "\"698213394-1\"", "ada": "\"152\"", "parsel": "\"9\"", "kapasite": "\"750\"", "duraksayısı": "\"3\"" }
+        };
 
         let allBuildings = {};
         let allKimlikMappings = {};
         let allUsers = {};
+        let roleveArchiveBuildings = {};
         let currentUser = null;
         let sourceInspectionsByDate = {};
         let selectedKey = null;
@@ -1034,6 +1084,140 @@
         let hwIsEditMode = false;
         let hwAreDetailsVisible = false;
         let hwActiveEditTarget = null;
+
+        function parseArchiveJsonSafely(rawText) {
+            if (!rawText) return { ...EMBEDDED_ROLEVE_ARCHIVE };
+            if (typeof rawText === "object") return { ...EMBEDDED_ROLEVE_ARCHIVE, ...rawText };
+            try {
+                const parsed = JSON.parse(rawText);
+                if (parsed && typeof parsed === "object") {
+                    return { ...EMBEDDED_ROLEVE_ARCHIVE, ...parsed };
+                }
+            } catch (_) {
+                const str = String(rawText);
+                const lastValidBrace = str.lastIndexOf("\n  }");
+                if (lastValidBrace > 0) {
+                    try {
+                        const repaired = str.slice(0, lastValidBrace + 4) + "\n}";
+                        const parsedRepaired = JSON.parse(repaired);
+                        if (parsedRepaired && typeof parsedRepaired === "object") {
+                            return { ...EMBEDDED_ROLEVE_ARCHIVE, ...parsedRepaired };
+                        }
+                    } catch (__) {}
+                }
+            }
+            return { ...EMBEDDED_ROLEVE_ARCHIVE };
+        }
+
+        function formatRoleveAddress(rec) {
+            if (!rec || typeof rec !== "object") return "";
+            const parts = [
+                cleanStr(rec.mahalle),
+                cleanStr(rec.sokak),
+                cleanStr(rec.kapıno) ? `No:${cleanStr(rec.kapıno)}` : "",
+                cleanStr(rec.ilçe)
+            ].filter(Boolean);
+            return parts.join(" ");
+        }
+
+        function formatRoleveDescription(rec) {
+            if (!rec || typeof rec !== "object") return "";
+            const lines = [];
+            const adaParsel = [
+                cleanStr(rec.ada) ? `Ada: ${cleanStr(rec.ada)}` : "",
+                cleanStr(rec.parsel) ? `Parsel: ${cleanStr(rec.parsel)}` : ""
+            ].filter(Boolean).join(" / ");
+            if (adaParsel) lines.push(adaParsel);
+
+            const capStop = [
+                cleanStr(rec.kapasite) ? `Kapasite: ${cleanStr(rec.kapasite)} kg` : "",
+                cleanStr(rec.kisisayısı) ? `${cleanStr(rec.kisisayısı)} Kişi` : "",
+                cleanStr(rec.duraksayısı) ? `Durak: ${cleanStr(rec.duraksayısı)}` : ""
+            ].filter(Boolean).join(" • ");
+            if (capStop) lines.push(capStop);
+
+            if (rec.Motor && typeof rec.Motor === "object") {
+                const mInfo = [cleanStr(rec.Motor.marka), cleanStr(rec.Motor.model), cleanStr(rec.Motor.serino) ? `SN:${cleanStr(rec.Motor.serino)}` : ""].filter(Boolean).join(" ");
+                if (mInfo) lines.push(`Motor: ${mInfo}`);
+            }
+            if (rec.Kapı && typeof rec.Kapı === "object") {
+                const kInfo = [cleanStr(rec.Kapı.marka), cleanStr(rec.Kapı.model), cleanStr(rec.Kapı.kapıcinsi)].filter(Boolean).join(" ");
+                if (kInfo) lines.push(`Kapı: ${kInfo}`);
+            }
+            if (cleanStr(rec.eksikler)) {
+                lines.push(`Eksikler:\n${cleanStr(rec.eksikler)}`);
+            }
+            return lines.join("\n");
+        }
+
+        async function loadRoleveArchiveBuildings(force = false) {
+            const statusEl = document.getElementById("roleveArchiveStatus");
+            if (!force && Object.keys(roleveArchiveBuildings).length > 0) {
+                renderRoleveArchiveSelect();
+                return roleveArchiveBuildings;
+            }
+            if (statusEl) statusEl.textContent = "roleve_kabin_arsiv yükleniyor...";
+            try {
+                const res = await fetch(`${ROLEVE_ARCHIVE_URL}?t=${Date.now()}`);
+                const text = await res.text();
+                roleveArchiveBuildings = parseArchiveJsonSafely(text);
+                if (statusEl) {
+                    statusEl.textContent = `${Object.keys(roleveArchiveBuildings).length} arşiv binası yüklendi (roleve_kabin_arsiv).`;
+                }
+            } catch (_) {
+                roleveArchiveBuildings = { ...EMBEDDED_ROLEVE_ARCHIVE };
+                if (statusEl) {
+                    statusEl.textContent = `${Object.keys(roleveArchiveBuildings).length} yerel arşiv kaydı hazır.`;
+                }
+            }
+            renderRoleveArchiveSelect();
+            return roleveArchiveBuildings;
+        }
+
+        function renderRoleveArchiveSelect() {
+            const selectEl = document.getElementById("roleveArchiveSelect");
+            if (!selectEl) return;
+            const q = (document.getElementById("roleveArchiveSearch")?.value || "").trim().toLocaleLowerCase("tr-TR");
+            const keys = Object.keys(roleveArchiveBuildings).sort((a, b) => a.trim().localeCompare(b.trim(), "tr"));
+
+            const filtered = keys.filter(k => {
+                const rec = roleveArchiveBuildings[k] || {};
+                const kimlik = cleanStr(rec.kimlikno) || cleanStr(rec.kimliknumarası);
+                const ilce = cleanStr(rec.ilçe);
+                const hay = `${k} ${kimlik} ${ilce} ${formatRoleveAddress(rec)}`.toLocaleLowerCase("tr-TR");
+                return !q || hay.includes(q);
+            });
+
+            selectEl.innerHTML = `<option value="">-- Röleve Kabin Arşivinden Bina Seçin (${filtered.length} kayıt) --</option>` +
+                filtered.map(k => {
+                    const rec = roleveArchiveBuildings[k] || {};
+                    const labelName = k.trim();
+                    const ilce = cleanStr(rec.ilçe);
+                    const kimlik = cleanStr(rec.kimlikno) || cleanStr(rec.kimliknumarası);
+                    const meta = [ilce, kimlik ? `Kimlik:${kimlik}` : ""].filter(Boolean).join(" • ");
+                    return `<option value="${encodeURIComponent(k)}">${labelName}${meta ? ` (${meta})` : ""}</option>`;
+                }).join("");
+        }
+
+        function applyRoleveArchiveBuilding(encodedKey) {
+            if (!encodedKey) return;
+            const key = decodeURIComponent(encodedKey);
+            const rec = roleveArchiveBuildings[key];
+            if (!rec) return;
+
+            const cleanName = key.trim().toLocaleUpperCase("tr-TR");
+            const kimlik = cleanStr(rec.kimlikno) || cleanStr(rec.kimliknumarası);
+            const bolge = cleanStr(rec.ilçe).toLocaleUpperCase("tr-TR");
+            const adres = formatRoleveAddress(rec);
+            const aciklama = formatRoleveDescription(rec);
+
+            document.getElementById("new_bina_adi").value = cleanName;
+            document.getElementById("new_kimlikno").value = kimlik;
+            if (bolge) document.getElementById("new_bolge").value = bolge;
+            if (adres) document.getElementById("new_adres").value = adres;
+            if (aciklama) document.getElementById("new_aciklama").value = aciklama;
+            showToast(`"${cleanName}" bilgileri dolduruldu.`);
+        }
 
         function getLocalTodayIsoDate() {
             const now = new Date();
@@ -1317,7 +1501,6 @@
             showToast("Grup bilgileri tüm grup kayıtlarına eklendi!");
         }
 
-        // Tanımlama numarası Tag (anahtar) olarak kullanılır ve içine bina adı çift tırnaklı JSON string olarak kaydedilir.
         async function saveKimlikMappingRecord(kimlikRaw, binaAdiRaw) {
             const normKimlik = normalizeKimlik(kimlikRaw);
             const binaAdi = cleanStr(binaAdiRaw);
@@ -2607,8 +2790,31 @@
             }
         }
 
+        function normalizeTripleCommaCoordString(rawStr) {
+            let s = cleanStr(rawStr);
+            if (!s) return "";
+            const commaCount = (s.match(/,/g) || []).length;
+            if (commaCount === 3) {
+                const firstIdx = s.indexOf(",");
+                const lastIdx = s.lastIndexOf(",");
+                s = s.slice(0, firstIdx) + "." + s.slice(firstIdx + 1, lastIdx) + "." + s.slice(lastIdx + 1);
+            }
+            return s;
+        }
+
+        function normalizeEditKonumInput() {
+            const el = document.getElementById("edit_konum");
+            if (!el) return;
+            const parsed = parseCoordinates(el.value);
+            if (parsed) {
+                el.value = `${parsed.lat} , ${parsed.lng}`;
+            } else {
+                el.value = normalizeTripleCommaCoordString(el.value);
+            }
+        }
+
         function parseCoordinates(konumRaw) {
-            const cleaned = cleanStr(konumRaw).replace(/;/g, ",").replace(/:/g, ",");
+            const cleaned = normalizeTripleCommaCoordString(konumRaw).replace(/;/g, ",").replace(/:/g, ",");
             if (!cleaned) return null;
             const parts = cleaned.split(",").map(p => parseFloat(p.trim().replace(",", ".")));
             if (parts.length !== 2) return null;
@@ -2635,7 +2841,6 @@
             const withoutCoords = entries.filter(e => !e.coords);
             if (withCoords.length <= 1) return [...withCoords, ...withoutCoords];
 
-            // En kuzeydoğu/başlangıç noktasından başlayarak her adımda en yakın komşuya geç
             let startIdx = 0;
             for (let i = 1; i < withCoords.length; i++) {
                 const c = withCoords[i].coords;
@@ -2831,8 +3036,8 @@
 
         function setPickedCoordinatePoint(lat, lng, shouldPan = false) {
             if (!sharedMap || !pickingBuildingKey) return;
-            const fixedLat = Number(lat.toFixed(6));
-            const fixedLng = Number(lng.toFixed(6));
+            const fixedLat = Number(lat.toFixed(7));
+            const fixedLng = Number(lng.toFixed(7));
             pickedCoords = { lat: fixedLat, lng: fixedLng };
 
             if (!pickMarker) {
@@ -2935,7 +3140,7 @@
 
             const recordKeys = Object.keys(dayRecords);
             if (recordKeys.length === 0) {
-                sidebarEl.innerHTML = `<div class="p-6 text-center text-slate-400 text-sm">${dateKey.replaceAll("-",".")} tarihinde muayene kaydı yok.</div>`;
+                sidebarEl.innerHTML = `<div class="p-6 text-center text-slate-400 text-sm">${dateKey.replaceAll("-", ".")} tarihinde muayene kaydı yok.</div>`;
                 return;
             }
 
@@ -2992,6 +3197,7 @@
                 if (coords) {
                     pinCounter++;
                     const currentPinNumber = pinCounter;
+                    const safeBKey = matchedBuilding ? matchedBuilding.key.replace(/'/g, "\\'") : "";
 
                     let firmaPinClass = "";
                     const fNorm = firma.toLocaleUpperCase("tr-TR");
@@ -3016,7 +3222,7 @@
                                 <div style="font-size:11px;color:#64748b;margin-bottom:8px;">${adresKaynak || cleanStr(matchedBuilding?.data?.adres) || ""}</div>
                                 <div style="display:flex;gap:6px;">
                                     <a href="https://www.google.com/maps?q=${coords.lat},${coords.lng}" target="_blank" style="background:#0ea5e9;color:#fff;text-decoration:none;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:600;">Yol Tarifi</a>
-                                    ${matchedBuilding ? `<button onclick="focusBuildingFromMap('${matchedBuilding.key.replace(/'/g, "\\'")}')" style="background:#2563eb;color:#fff;border:none;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">Binayı Aç</button>` : ""}
+                                    ${matchedBuilding ? `<button onclick="focusBuildingFromMap('${safeBKey}')" style="background:#2563eb;color:#fff;border:none;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">Binayı Aç</button>` : ""}
                                 </div>
                             </div>
                         `);
@@ -3027,16 +3233,24 @@
 
                     return `
                         <div onclick="focusMapPin(${sortedIdx})" class="p-3.5 rounded-xl bg-white border border-slate-200 active:bg-sky-50 flex items-center justify-between gap-2 shadow-2xs">
-                            <div class="min-w-0">
+                            <div class="min-w-0 flex-1">
                                 <div class="font-bold text-sm text-slate-800 truncate">
                                     <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] font-bold mr-1.5">${currentPinNumber}</span>
                                     ${targetName}
                                 </div>
                                 <div class="text-xs text-slate-500 mt-0.5 truncate">${firma || "Firma yok"} • Tanımlama: ${displayKimlik || "-"}</div>
                             </div>
-                            <a href="https://www.google.com/maps?q=${coords.lat},${coords.lng}" target="_blank" onclick="event.stopPropagation()" class="w-9 h-9 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0" title="Konuma Git">
-                                <i class="fa-solid fa-location-dot"></i>
-                            </a>
+                            <div class="flex items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
+                                ${matchedBuilding ? `
+                                    <button type="button" onclick="focusBuildingFromMap('${safeBKey}')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 active:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold flex items-center gap-1" title="Bina Bilgilerine Git">
+                                        <i class="fa-solid fa-building"></i>
+                                        <span>Bilgiler</span>
+                                    </button>
+                                ` : ""}
+                                <a href="https://www.google.com/maps?q=${coords.lat},${coords.lng}" target="_blank" class="w-9 h-9 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0" title="Konuma Git">
+                                    <i class="fa-solid fa-location-dot"></i>
+                                </a>
+                            </div>
                         </div>
                     `;
                 } else {
@@ -3065,6 +3279,9 @@
                                         <i class="fa-solid fa-wand-magic-sparkles"></i> Benzer Bina Seç
                                     </button>
                                 ` : `
+                                    <button type="button" onclick="focusBuildingFromMap('${safeBKey}')" class="px-2.5 py-1.5 rounded-lg bg-blue-600 active:bg-blue-700 text-white text-xs font-bold flex items-center gap-1">
+                                        <i class="fa-solid fa-building"></i> Bina Bilgileri
+                                    </button>
                                     <button type="button" onclick="startPickingLocationOnMap('${safeBKey}', '${safeQuery}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 active:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1">
                                         <i class="fa-solid fa-map-pin"></i> Haritadan Çek
                                     </button>
@@ -3244,7 +3461,7 @@
                         }
 
                         const now = new Date();
-                        const timestamp = `${String(now.getDate()).padStart(2,"0")}/${String(now.getMonth()+1).padStart(2,"0")}/${now.getFullYear()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,"0")}:${String(now.getSeconds()).padStart(2,"0")} `;
+                        const timestamp = `${String(now.getDate()).padStart(2,"0")}/${String(now.getMonth()+1).padStart(2,"0")}/${now.getFullYear()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')} `;
                         const targetBuildingName = cleanStr(allBuildings[matchedBuildingKey].isim) || matchedBuildingKey;
 
                         const newRecord = [
@@ -3573,6 +3790,7 @@
                 if (el) el.value = cleanStr(b[f]);
             });
             if (!document.getElementById('edit_isim').value) document.getElementById('edit_isim').value = name;
+            normalizeEditKonumInput();
             syncRegionSelectWithValue(document.getElementById('edit_bölge').value);
 
             applyRolePermissions();
@@ -3677,6 +3895,8 @@
                 if (!proceedDuplicate) return;
             }
 
+            normalizeEditKonumInput();
+
             const btn = document.getElementById('saveBuildingBtn');
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Kaydediliyor...';
@@ -3685,7 +3905,10 @@
             const fields = ['bölge', 'kimlikno', 'kimliknumarası', 'yönetici', 'telefon', 'vergi_no', 'email', 'konum', 'ücret', 'borç', 'adres', 'açıklama'];
             const existingBuildingData = { ...allBuildings[oldKey] };
             const payload = { isim: encodeStr(newBuildingName) };
-            fields.forEach(f => payload[f] = encodeStr(document.getElementById(`edit_${f}`).value));
+            fields.forEach(f => {
+                const rawVal = document.getElementById(`edit_${f}`).value;
+                payload[f] = encodeStr(f === 'konum' ? normalizeTripleCommaCoordString(rawVal) : rawVal);
+            });
 
             const effectiveKimlik = cleanStr(document.getElementById('edit_kimlikno').value) || cleanStr(document.getElementById('edit_kimliknumarası').value);
             if (effectiveKimlik) {
@@ -3931,9 +4154,17 @@
         function openNewBuildingModal() {
             if (!requireAdmin()) return;
             pushAppHistoryState("newBuildingModal");
+            document.getElementById('new_bina_adi').value = "";
+            document.getElementById('new_kimlikno').value = "";
+            document.getElementById('new_bolge').value = "";
+            document.getElementById('new_adres').value = "";
+            document.getElementById('new_aciklama').value = "";
+            document.getElementById('roleveArchiveSearch').value = "";
             document.getElementById('newBuildingModal').classList.remove('hidden');
             document.getElementById('newBuildingModal').classList.add('flex');
+            loadRoleveArchiveBuildings(false);
         }
+
         function closeNewBuildingModal() {
             document.getElementById('newBuildingModal').classList.add('hidden');
             document.getElementById('newBuildingModal').classList.remove('flex');
@@ -3946,6 +4177,10 @@
             const kimlikno = document.getElementById('new_kimlikno').value.trim();
             const region = document.getElementById('new_bolge').value.trim().toLocaleUpperCase("tr-TR");
             const address = document.getElementById('new_adres').value.trim();
+            const description = document.getElementById('new_aciklama').value.trim();
+            const syncArchive = document.getElementById('new_sync_roleve_archive').checked;
+            const selectedEncodedArchiveKey = document.getElementById('roleveArchiveSelect').value;
+            const archiveRec = selectedEncodedArchiveKey ? roleveArchiveBuildings[decodeURIComponent(selectedEncodedArchiveKey)] : null;
 
             if (!name) return;
             if (allBuildings[name]) {
@@ -3953,12 +4188,29 @@
                 return;
             }
 
+            const archiveCoords = archiveRec?.konum ? parseCoordinates(archiveRec.konum) : null;
+            const normalizedArchiveKonum = archiveCoords
+                ? `${archiveCoords.lat} , ${archiveCoords.lng}`
+                : normalizeTripleCommaCoordString(archiveRec?.konum || "");
+
             const newBuilding = {
-                isim: encodeStr(name), kimlikno: encodeStr(kimlikno), kimliknumarası: encodeStr(kimlikno),
-                bölge: encodeStr(region), adres: encodeStr(address),
-                açıklama: encodeStr(""), borç: encodeStr(""), email: encodeStr(""),
-                grup: "[]", konum: encodeStr(""), muayenelistesi: "[]", raportarihlistesi: "[]", revizyontakip: "[]",
-                telefon: encodeStr(""), vergi_no: encodeStr(""), yönetici: encodeStr(""), ücret: encodeStr("")
+                isim: encodeStr(name),
+                kimlikno: encodeStr(kimlikno),
+                kimliknumarası: encodeStr(kimlikno),
+                bölge: encodeStr(region),
+                adres: encodeStr(address),
+                açıklama: encodeStr(description),
+                borç: encodeStr(""),
+                email: encodeStr(""),
+                grup: "[]",
+                konum: encodeStr(normalizedArchiveKonum),
+                muayenelistesi: "[]",
+                raportarihlistesi: "[]",
+                revizyontakip: "[]",
+                telefon: encodeStr(""),
+                vergi_no: encodeStr(archiveRec?.vergino ? cleanStr(archiveRec.vergino) : ""),
+                yönetici: encodeStr(archiveRec?.yapısahibi ? cleanStr(archiveRec.yapısahibi) : ""),
+                ücret: encodeStr("")
             };
 
             try {
@@ -3968,6 +4220,24 @@
                     body: JSON.stringify(newBuilding)
                 });
                 if (!res.ok) throw new Error("Bina oluşturulamadı");
+
+                if (syncArchive) {
+                    const archivePayload = {
+                        ...(archiveRec || {}),
+                        ilçe: encodeStr(region),
+                        adres: encodeStr(address),
+                        kimlikno: encodeStr(kimlikno)
+                    };
+                    try {
+                        await fetch(`${ROLEVE_ARCHIVE_URL.replace(/\.json$/, "")}/${encodeURIComponent(name)}.json`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(archivePayload)
+                        });
+                        roleveArchiveBuildings[name] = archivePayload;
+                    } catch (_) {}
+                }
+
                 allBuildings[name] = newBuilding;
                 if (kimlikno) {
                     await saveKimlikMappingRecord(kimlikno, name);
@@ -4053,7 +4323,6 @@
             }, { passive: true });
         }
 
-        let lastExitBackPressTime = 0;
         let isHandlingPopState = false;
 
         function pushAppHistoryState(tag = "app") {
@@ -4139,19 +4408,10 @@
                 try {
                     const closedSomething = closeAnyOpenOverlayOrSubView();
                     if (closedSomething) {
-                        lastExitBackPressTime = 0;
                         window.history.pushState({ liftAppGuard: true }, "");
                         return;
                     }
-
-                    const now = Date.now();
-                    if (now - lastExitBackPressTime < 2200) {
-                        window.history.back();
-                    } else {
-                        lastExitBackPressTime = now;
-                        showToast("Uygulamadan çıkmak için geri tuşuna tekrar basın.");
-                        window.history.pushState({ liftAppGuard: true }, "");
-                    }
+                    window.history.back();
                 } finally {
                     setTimeout(() => { isHandlingPopState = false; }, 50);
                 }
