@@ -906,7 +906,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Revizyon Fiyatı (₺)</label>
-                            <input type="text" id="insp_ucret" value="0" placeholder="Örn: 15000" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-mono">
+                            <input type="text" id="insp_ucret" placeholder="Örn: 15000" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-mono">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Anlaşma Rengi</label>
@@ -1000,7 +1000,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Teknik Not / Açıklama</label>
-                    <textarea id="new_aciklama" rows="2" placeholder="Ada, parsel, kapasite, durak, motor/kapı bilgisi..." class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm"></textarea>
+                    <textarea id="new_aciklama" rows="2" placeholder="Ada, parsel, kapasite, durak, montaj yılı, seri no, motor/kart bilgisi..." class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm"></textarea>
                 </div>
                 <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer pt-0.5">
                     <input type="checkbox" id="new_sync_roleve_archive" class="w-4 h-4 rounded accent-emerald-600">
@@ -1136,17 +1136,35 @@
             ].filter(Boolean).join(" • ");
             if (capStop) lines.push(capStop);
 
+            const montajYili = cleanStr(rec.montajyılı || rec.montajYili || rec.montaj_yili);
+            const seriNo = cleanStr(rec.serino || rec.seriNo || rec.seri_no);
+            const montajSeri = [
+                montajYili ? `Montaj Yılı: ${montajYili}` : "",
+                seriNo ? `Seri No: ${seriNo}` : ""
+            ].filter(Boolean).join(" • ");
+            if (montajSeri) lines.push(montajSeri);
+
             if (rec.Motor && typeof rec.Motor === "object") {
-                const mInfo = [cleanStr(rec.Motor.marka), cleanStr(rec.Motor.model), cleanStr(rec.Motor.serino) ? `SN:${cleanStr(rec.Motor.serino)}` : ""].filter(Boolean).join(" ");
+                const mInfo = [
+                    cleanStr(rec.Motor.marka),
+                    cleanStr(rec.Motor.model),
+                    cleanStr(rec.Motor.serino) ? `SN:${cleanStr(rec.Motor.serino)}` : ""
+                ].filter(Boolean).join(" ");
                 if (mInfo) lines.push(`Motor: ${mInfo}`);
             }
-            if (rec.Kapı && typeof rec.Kapı === "object") {
-                const kInfo = [cleanStr(rec.Kapı.marka), cleanStr(rec.Kapı.model), cleanStr(rec.Kapı.kapıcinsi)].filter(Boolean).join(" ");
-                if (kInfo) lines.push(`Kapı: ${kInfo}`);
+
+            const kartObj = rec.Kart || rec.kart;
+            if (kartObj && typeof kartObj === "object") {
+                const kInfo = [
+                    cleanStr(kartObj.marka),
+                    cleanStr(kartObj.model),
+                    cleanStr(kartObj.serino) ? `SN:${cleanStr(kartObj.serino)}` : ""
+                ].filter(Boolean).join(" ");
+                if (kInfo) lines.push(`Kart: ${kInfo}`);
+            } else if (typeof kartObj === "string" && cleanStr(kartObj)) {
+                lines.push(`Kart: ${cleanStr(kartObj)}`);
             }
-            if (cleanStr(rec.eksikler)) {
-                lines.push(`Eksikler:\n${cleanStr(rec.eksikler)}`);
-            }
+
             return lines.join("\n");
         }
 
@@ -1177,14 +1195,14 @@
         function renderRoleveArchiveSelect() {
             const selectEl = document.getElementById("roleveArchiveSelect");
             if (!selectEl) return;
-            const q = (document.getElementById("roleveArchiveSearch")?.value || "").trim().toLocaleLowerCase("tr-TR");
+            const q = normalizeSearchText(document.getElementById("roleveArchiveSearch")?.value || "");
             const keys = Object.keys(roleveArchiveBuildings).sort((a, b) => a.trim().localeCompare(b.trim(), "tr"));
 
             const filtered = keys.filter(k => {
                 const rec = roleveArchiveBuildings[k] || {};
                 const kimlik = cleanStr(rec.kimlikno) || cleanStr(rec.kimliknumarası);
                 const ilce = cleanStr(rec.ilçe);
-                const hay = `${k} ${kimlik} ${ilce} ${formatRoleveAddress(rec)}`.toLocaleLowerCase("tr-TR");
+                const hay = normalizeSearchText(`${k} ${kimlik} ${ilce} ${formatRoleveAddress(rec)}`);
                 return !q || hay.includes(q);
             });
 
@@ -2114,16 +2132,17 @@
                 const bRegion = cleanStr(b.bölge);
                 const bAddress = cleanStr(b.adres);
                 const bKimlik = cleanStr(b.kimlikno) || cleanStr(b.kimliknumarası);
-                const hay = `${bName} ${bKey} ${bRegion} ${bAddress}`.toLocaleUpperCase("tr-TR");
-                const hayTokens = extractBuildingFilterTokens(bName);
+                const hay = normalizeSearchText(`${bName} ${bKey} ${bRegion} ${bAddress}`);
+                const hayTokens = extractBuildingFilterTokens(bName).map(t => normalizeSearchText(t));
 
                 let score = 0;
                 const matchedTokens = [];
                 tokens.forEach(tok => {
-                    if (hayTokens.includes(tok)) {
+                    const normTok = normalizeSearchText(tok);
+                    if (hayTokens.includes(normTok)) {
                         score += 3;
                         matchedTokens.push(tok);
-                    } else if (hay.includes(tok)) {
+                    } else if (hay.includes(normTok)) {
                         score += 1.5;
                         matchedTokens.push(tok);
                     }
@@ -2246,12 +2265,10 @@
         function buildAgreementWhatsAppMessage(buildingKey, ucret, renk, anlasmaNot) {
             const b = allBuildings[buildingKey] || {};
             const binaAdi = cleanStr(b.isim) || buildingKey || "-";
-            const kimlikNo = cleanStr(b.kimlikno) || cleanStr(b.kimliknumarası) || "-";
             const fiyatText = cleanStr(ucret) ? `${cleanStr(ucret)} ₺` : "Belirtilmedi";
             const renkText = cleanStr(renk) || "Belirtilmedi";
-            const notLine = cleanStr(anlasmaNot) ? `\nAnlaşma Notu: ${cleanStr(anlasmaNot)}` : "";
 
-            return `Bina: ${binaAdi}\nTanımlama: ${kimlikNo}\nRevizyon Fiyatı: ${fiyatText}\nAnlaşma Rengi: ${renkText}${notLine}\nDurum: Anlaşıldı`;
+            return `${binaAdi}\nRevizyon Ücreti: ${fiyatText}\nAnlaşma Rengi: ${renkText}\nanlaşıldı`;
         }
 
         function openWhatsAppForAgreement(buildingKey, ucret, renk, anlasmaNot) {
@@ -2770,6 +2787,22 @@
             return s;
         }
 
+        function normalizeSearchText(val) {
+            return cleanStr(val)
+                .toLocaleLowerCase("tr-TR")
+                .replace(/İ/g, "i")
+                .replace(/I/g, "i")
+                .replace(/ı/g, "i")
+                .replace(/ğ/g, "g")
+                .replace(/ü/g, "u")
+                .replace(/ş/g, "s")
+                .replace(/ö/g, "o")
+                .replace(/ç/g, "c")
+                .replace(/i̇/g, "i")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
         function normalizeKimlik(val) {
             return cleanStr(val).replace(/\s+/g, "").toLocaleUpperCase("tr-TR");
         }
@@ -3008,7 +3041,7 @@
 
             const b = allBuildings[buildingKey];
             const bName = cleanStr(b.isim) || buildingKey;
-            const queryText = cleanStr(searchAddressQuery) || cleanStr(b.adres) || bName;
+            const queryText = cleanStr(b.adres) || cleanStr(searchAddressQuery) || bName;
 
             pickingBuildingKey = buildingKey;
             pickingSearchQuery = queryText;
@@ -3254,7 +3287,7 @@
                         </div>
                     `;
                 } else {
-                    const effectiveAddr = adresKaynak || cleanStr(matchedBuilding?.data?.adres) || "";
+                    const effectiveAddr = cleanStr(matchedBuilding?.data?.adres) || adresKaynak || "";
                     const searchQuery = effectiveAddr || binaAdiKaynak || targetName || "";
                     const safeBKey = matchedBuilding ? matchedBuilding.key.replace(/'/g, "\\'") : "";
                     const safeSourceName = (binaAdiKaynak || targetName).replace(/'/g, "\\'");
@@ -3659,7 +3692,7 @@
         }
 
         function filterBuildings() {
-            const query = document.getElementById('searchInput').value.toLowerCase();
+            const query = normalizeSearchText(document.getElementById('searchInput').value);
             const region = document.getElementById('regionFilter').value;
             const tag = document.getElementById('tagFilter').value;
             const listEl = document.getElementById('buildingList');
@@ -3679,7 +3712,7 @@
 
                 if (region && bRegion !== region) return;
                 if (tag && lastTag !== tag) return;
-                if (query && !(`${name} ${manager} ${address} ${idNo} ${bRegion}`.toLowerCase().includes(query))) return;
+                if (query && !(normalizeSearchText(`${name} ${manager} ${address} ${idNo} ${bRegion}`).includes(query))) return;
 
                 count++;
                 const isSelected = selectedKey === key;
@@ -3816,7 +3849,7 @@
                 const etiket = (item[1] || "").toUpperCase();
                 const tur = item[2] || "PERİYODİK";
                 const notlar = item[3] || "";
-                const ucret = cleanStr(item[7]) || "0";
+                const ucret = cleanStr(item[7]);
                 const extra = parseInspectionExtras(item);
                 const renk = extra.anlasmaRenk || cleanStr(item[8]).toUpperCase();
                 const tagClass = etiket ? `etiket-${etiket}` : 'etiket-BOS';
@@ -3890,9 +3923,11 @@
                 return otherName === newBuildingName || k.toLocaleUpperCase("tr-TR") === newBuildingName;
             });
 
+            let overwriteTargetKey = null;
             if (duplicateOtherKey) {
-                const proceedDuplicate = confirm(`"${newBuildingName}" adında başka bir bina kaydı zaten mevcut (${duplicateOtherKey}). Yine de kaydetmek istiyor musunuz?`);
-                if (!proceedDuplicate) return;
+                const overwrite = confirm(`"${newBuildingName}" adında başka bir bina kaydı zaten mevcut (${duplicateOtherKey}). Üzerine yazmak ister misiniz? İptal derseniz işlem durdurulur.`);
+                if (!overwrite) return;
+                overwriteTargetKey = duplicateOtherKey;
             }
 
             normalizeEditKonumInput();
@@ -3917,43 +3952,61 @@
 
             try {
                 let finalKey = oldKey;
-                const oldNameUpper = (cleanStr(existingBuildingData.isim) || oldKey).toLocaleUpperCase("tr-TR");
 
-                if (oldKey !== newBuildingName && oldKey === oldNameUpper && !allBuildings[newBuildingName]) {
-                    const mergedRecord = { ...existingBuildingData, ...payload };
-                    const putRes = await fetch(`${DB_URL}/${encodeURIComponent(newBuildingName)}.json`, {
+                if (overwriteTargetKey) {
+                    const targetBaseData = { ...(allBuildings[overwriteTargetKey] || {}), ...existingBuildingData, ...payload };
+                    const putRes = await fetch(`${DB_URL}/${encodeURIComponent(overwriteTargetKey)}.json`, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(mergedRecord)
+                        body: JSON.stringify(targetBaseData)
                     });
-                    if (!putRes.ok) throw new Error("Yeni bina adı kaydedilemedi");
+                    if (!putRes.ok) throw new Error("Mevcut kaydın üzerine yazılamadı");
 
-                    await fetch(`${DB_URL}/${encodeURIComponent(oldKey)}.json`, { method: 'DELETE' });
-                    delete allBuildings[oldKey];
-                    allBuildings[newBuildingName] = mergedRecord;
-                    finalKey = newBuildingName;
-                    selectedKey = finalKey;
-
-                    const updatedGroupKeys = Object.keys(allBuildings).filter(k => parseGroupList(allBuildings[k]?.grup).includes(oldKey));
-                    if (updatedGroupKeys.length > 0) {
-                        for (const gk of updatedGroupKeys) {
-                            const gArr = parseGroupList(allBuildings[gk].grup).map(item => item === oldKey ? finalKey : item);
-                            allBuildings[gk].grup = JSON.stringify(Array.from(new Set(gArr)));
-                            await fetch(`${DB_URL}/${encodeURIComponent(gk)}.json`, {
-                                method: 'PATCH',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ grup: allBuildings[gk].grup })
-                            });
-                        }
+                    allBuildings[overwriteTargetKey] = targetBaseData;
+                    if (oldKey !== overwriteTargetKey) {
+                        await fetch(`${DB_URL}/${encodeURIComponent(oldKey)}.json`, { method: 'DELETE' });
+                        delete allBuildings[oldKey];
                     }
+                    finalKey = overwriteTargetKey;
+                    selectedKey = finalKey;
                 } else {
-                    const res = await fetch(`${DB_URL}/${encodeURIComponent(oldKey)}.json`, {
-                        method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-                    if (!res.ok) throw new Error("Kayıt başarısız");
-                    Object.assign(allBuildings[oldKey], payload);
+                    const oldNameUpper = (cleanStr(existingBuildingData.isim) || oldKey).toLocaleUpperCase("tr-TR");
+                    if (oldKey !== newBuildingName && oldKey === oldNameUpper && !allBuildings[newBuildingName]) {
+                        const mergedRecord = { ...existingBuildingData, ...payload };
+                        const putRes = await fetch(`${DB_URL}/${encodeURIComponent(newBuildingName)}.json`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(mergedRecord)
+                        });
+                        if (!putRes.ok) throw new Error("Yeni bina adı kaydedilemedi");
+
+                        await fetch(`${DB_URL}/${encodeURIComponent(oldKey)}.json`, { method: 'DELETE' });
+                        delete allBuildings[oldKey];
+                        allBuildings[newBuildingName] = mergedRecord;
+                        finalKey = newBuildingName;
+                        selectedKey = finalKey;
+
+                        const updatedGroupKeys = Object.keys(allBuildings).filter(k => parseGroupList(allBuildings[k]?.grup).includes(oldKey));
+                        if (updatedGroupKeys.length > 0) {
+                            for (const gk of updatedGroupKeys) {
+                                const gArr = parseGroupList(allBuildings[gk].grup).map(item => item === oldKey ? finalKey : item);
+                                allBuildings[gk].grup = JSON.stringify(Array.from(new Set(gArr)));
+                                await fetch(`${DB_URL}/${encodeURIComponent(gk)}.json`, {
+                                    method: 'PATCH',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ grup: allBuildings[gk].grup })
+                                });
+                            }
+                        }
+                    } else {
+                        const res = await fetch(`${DB_URL}/${encodeURIComponent(oldKey)}.json`, {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!res.ok) throw new Error("Kayıt başarısız");
+                        Object.assign(allBuildings[oldKey], payload);
+                    }
                 }
 
                 const groupMembers = getGroupMembers(finalKey);
@@ -3980,7 +4033,7 @@
             document.getElementById('insp_date').valueAsDate = new Date();
             document.getElementById('insp_etiket').value = "KIRMIZI";
             document.getElementById('insp_tur').value = "PERİYODİK";
-            document.getElementById('insp_ucret').value = "0";
+            document.getElementById('insp_ucret').value = "";
             document.getElementById('insp_hedef_etiket').value = "";
             updateAgreementColorButtons();
             document.getElementById('insp_arama_var').checked = false;
@@ -4008,7 +4061,8 @@
             }
             document.getElementById('insp_etiket').value = (item[1] || "").toUpperCase();
             document.getElementById('insp_tur').value = item[2] || "PERİYODİK";
-            document.getElementById('insp_ucret').value = item[7] ?? "0";
+            const rawUcret = cleanStr(item[7] ?? "");
+            document.getElementById('insp_ucret').value = (rawUcret === "0") ? "" : rawUcret;
             document.getElementById('insp_hedef_etiket').value = extra.anlasmaRenk || "";
             updateAgreementColorButtons();
             document.getElementById('insp_arama_var').checked = extra.aramaVar;
@@ -4035,7 +4089,7 @@
             const formattedDate = `${day}.${month}.${year}`;
             const etiket = document.getElementById('insp_etiket').value;
             const tur = document.getElementById('insp_tur').value;
-            const ucret = document.getElementById('insp_ucret').value.trim() || "0";
+            const ucret = document.getElementById('insp_ucret').value.trim();
             const revizyonEtiket = document.getElementById('insp_hedef_etiket').value.trim().toUpperCase();
             const aramaChecked = document.getElementById('insp_arama_var').checked;
             const aramaNot = document.getElementById('insp_arama_not').value.trim();
@@ -4183,9 +4237,28 @@
             const archiveRec = selectedEncodedArchiveKey ? roleveArchiveBuildings[decodeURIComponent(selectedEncodedArchiveKey)] : null;
 
             if (!name) return;
-            if (allBuildings[name]) {
-                alert("Bu isimde bir bina zaten mevcut!");
-                return;
+
+            const normNewKimlik = normalizeKimlik(kimlikno);
+            let existingKey = allBuildings[name] ? name : null;
+            if (!existingKey && normNewKimlik) {
+                existingKey = Object.keys(allBuildings).find(k => {
+                    const b = allBuildings[k] || {};
+                    const k1 = normalizeKimlik(b.kimlikno);
+                    const k2 = normalizeKimlik(b.kimliknumarası);
+                    return (k1 && k1 === normNewKimlik) || (k2 && k2 === normNewKimlik);
+                }) || null;
+            }
+
+            let targetKey = name;
+            let isMergeOverwrite = false;
+
+            if (existingKey) {
+                const existingLabel = cleanStr(allBuildings[existingKey]?.isim) || existingKey;
+                const reason = (existingKey === name) ? `"${name}" adında` : `"${kimlikno}" tanımlamasıyla (${existingLabel})`;
+                const overwrite = confirm(`${reason} bir bina zaten mevcut. Sadece aktarılan bilgiler güncellensin mi? (Diğer mevcut bilgiler ve varsa konum korunur)`);
+                if (!overwrite) return;
+                targetKey = existingKey;
+                isMergeOverwrite = true;
             }
 
             const archiveCoords = archiveRec?.konum ? parseCoordinates(archiveRec.konum) : null;
@@ -4193,33 +4266,68 @@
                 ? `${archiveCoords.lat} , ${archiveCoords.lng}`
                 : normalizeTripleCommaCoordString(archiveRec?.konum || "");
 
-            const newBuilding = {
-                isim: encodeStr(name),
-                kimlikno: encodeStr(kimlikno),
-                kimliknumarası: encodeStr(kimlikno),
-                bölge: encodeStr(region),
-                adres: encodeStr(address),
-                açıklama: encodeStr(description),
-                borç: encodeStr(""),
-                email: encodeStr(""),
-                grup: "[]",
-                konum: encodeStr(normalizedArchiveKonum),
-                muayenelistesi: "[]",
-                raportarihlistesi: "[]",
-                revizyontakip: "[]",
-                telefon: encodeStr(""),
-                vergi_no: encodeStr(archiveRec?.vergino ? cleanStr(archiveRec.vergino) : ""),
-                yönetici: encodeStr(archiveRec?.yapısahibi ? cleanStr(archiveRec.yapısahibi) : ""),
-                ücret: encodeStr("")
-            };
+            const archiveVergiNo = archiveRec?.vergino ? cleanStr(archiveRec.vergino) : "";
+            const archiveYonetici = archiveRec?.yapısahibi ? cleanStr(archiveRec.yapısahibi) : "";
 
             try {
-                const res = await fetch(`${DB_URL}/${encodeURIComponent(name)}.json`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(newBuilding)
-                });
-                if (!res.ok) throw new Error("Bina oluşturulamadı");
+                if (isMergeOverwrite) {
+                    const existingData = { ...(allBuildings[targetKey] || {}) };
+                    const existingKonum = cleanStr(existingData.konum);
+                    const patchPayload = {};
+
+                    if (kimlikno) {
+                        patchPayload.kimlikno = encodeStr(kimlikno);
+                        if (!cleanStr(existingData.kimliknumarası)) {
+                            patchPayload.kimliknumarası = encodeStr(kimlikno);
+                        }
+                    }
+                    if (region) patchPayload.bölge = encodeStr(region);
+                    if (address) patchPayload.adres = encodeStr(address);
+                    if (description) patchPayload.açıklama = encodeStr(description);
+                    if (!existingKonum && normalizedArchiveKonum) {
+                        patchPayload.konum = encodeStr(normalizedArchiveKonum);
+                    }
+                    if (archiveVergiNo) patchPayload.vergi_no = encodeStr(archiveVergiNo);
+                    if (archiveYonetici) patchPayload.yönetici = encodeStr(archiveYonetici);
+
+                    const res = await fetch(`${DB_URL}/${encodeURIComponent(targetKey)}.json`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(patchPayload)
+                    });
+                    if (!res.ok) throw new Error("Mevcut bina güncellenemedi");
+
+                    allBuildings[targetKey] = { ...existingData, ...patchPayload };
+                } else {
+                    const newBuilding = {
+                        isim: encodeStr(name),
+                        kimlikno: encodeStr(kimlikno),
+                        kimliknumarası: encodeStr(kimlikno),
+                        bölge: encodeStr(region),
+                        adres: encodeStr(address),
+                        açıklama: encodeStr(description),
+                        borç: encodeStr(""),
+                        email: encodeStr(""),
+                        grup: "[]",
+                        konum: encodeStr(normalizedArchiveKonum),
+                        muayenelistesi: "[]",
+                        raportarihlistesi: "[]",
+                        revizyontakip: "[]",
+                        telefon: encodeStr(""),
+                        vergi_no: encodeStr(archiveVergiNo),
+                        yönetici: encodeStr(archiveYonetici),
+                        ücret: encodeStr("")
+                    };
+
+                    const res = await fetch(`${DB_URL}/${encodeURIComponent(targetKey)}.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(newBuilding)
+                    });
+                    if (!res.ok) throw new Error("Bina oluşturulamadı");
+
+                    allBuildings[targetKey] = newBuilding;
+                }
 
                 if (syncArchive) {
                     const archivePayload = {
@@ -4229,23 +4337,22 @@
                         kimlikno: encodeStr(kimlikno)
                     };
                     try {
-                        await fetch(`${ROLEVE_ARCHIVE_URL.replace(/\.json$/, "")}/${encodeURIComponent(name)}.json`, {
+                        await fetch(`${ROLEVE_ARCHIVE_URL.replace(/\.json$/, "")}/${encodeURIComponent(targetKey)}.json`, {
                             method: 'PUT',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify(archivePayload)
                         });
-                        roleveArchiveBuildings[name] = archivePayload;
+                        roleveArchiveBuildings[targetKey] = archivePayload;
                     } catch (_) {}
                 }
 
-                allBuildings[name] = newBuilding;
                 if (kimlikno) {
-                    await saveKimlikMappingRecord(kimlikno, name);
+                    await saveKimlikMappingRecord(kimlikno, cleanStr(allBuildings[targetKey]?.isim) || targetKey);
                 }
                 closeNewBuildingModal();
                 populateRegions();
-                selectBuilding(name);
-                showToast("Yeni bina oluşturuldu!");
+                selectBuilding(targetKey);
+                showToast(isMergeOverwrite ? "Mevcut bina bilgileri korundu, sadece aktarılan alanlar güncellendi!" : "Yeni bina oluşturuldu!");
             } catch (err) {
                 showToast("Hata: " + err.message, true);
             }
